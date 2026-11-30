@@ -268,6 +268,8 @@ def build(root=ROOT):
                     "@type": "Dataset",
                     "@id": BASE + "#ised",
                     "name": f"ISED Canadian small-business financial benchmarks, {meta['year']}",
+                    "creator": {"@type": "Organization", "name": "Statistics Canada", "url": "https://www.statcan.gc.ca/"},
+                    "publisher": {"@type": "Organization", "name": "Innovation, Science and Economic Development Canada"},
                     "isBasedOn": meta["source"],
                     "temporalCoverage": str(meta["year"]),
                     "license": "https://open.canada.ca/en/open-government-licence-canada",
