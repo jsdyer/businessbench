@@ -68,6 +68,11 @@ def main():
                 assert page.url.endswith("records/7225/?area=35")
                 page.reload()
                 expect(page.locator("#region")).to_have_value("35")
+                benchmark = page.locator("#cite-benchmark [data-citation-text]")
+                national_count = page.locator("#cite-restaurants [data-citation-text]").text_content()
+                assert "with employees" in national_count and "without employees" in national_count
+                assert "Ontario" in benchmark.text_content() and "?area=35" in benchmark.text_content()
+                assert "?area=" not in national_count
                 private_requests = []
                 page.on("request", lambda req: private_requests.append(req.url))
                 page.locator("#revenue").fill("120000")
@@ -76,9 +81,12 @@ def main():
                 expect(page.locator("#answer")).to_contain_text("Your margin is 30.0%.")
                 page.locator("#expenses").fill("130000")
                 expect(page.locator("#answer")).to_contain_text("Your margin is -8.3%.")
+                assert "130000" not in benchmark.text_content() and "130,000" not in benchmark.text_content()
                 page.locator("#region").select_option("00")
                 expect(page.locator(".kpi strong").first).to_have_text(initial_mean)
                 assert page.url == url + "records/7225/"
+                assert "?area=" not in benchmark.text_content() and "Canada" in benchmark.text_content()
+                assert national_count == page.locator("#cite-restaurants [data-citation-text]").text_content()
                 assert not any(
                     "120000" in req or "84000" in req or "130000" in req
                     for req in private_requests
@@ -108,6 +116,8 @@ def main():
                 expect(static.locator(".lead")).to_contain_text("$30,000 to $5 million")
                 static.goto(url + "records/7225/")
                 expect(static.locator("#cohort")).to_contain_text("businesses · Canada")
+                static.locator("#cite-restaurants summary").click()
+                expect(static.locator("#cite-restaurants [data-citation-text]")).to_be_visible()
                 static.get_by_text("Published regions for", exact=False).click()
                 expect(static.get_by_text("Ontario", exact=True).last).to_be_visible()
                 expect(

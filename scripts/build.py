@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 from collectors.ised import GEO
 from search_metadata import add_search_metadata
 from fees import comparison as fee_comparison
+from citation import citation
 
 BASE = "https://coolcode.ca/businessbench/"
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -138,6 +139,25 @@ def sources(meta, profile, prefix):
     )
 
 
+def financial_citation(profile, meta):
+    ca = profile["areas"]["00"]
+    record = BASE + "records/" + profile["code"] + "/"
+    grade = ca["q"][0]
+    quality = f" Revenue quality grade {grade}." if grade else ""
+    if grade == "E":
+        quality += " Use with caution."
+    content = (
+        f'Statistics Canada, Financial Performance Data, published by ISED, {meta["year"]}. '
+        f'{escape(profile["name"])} (NAICS {profile["code"]}). '
+        f'<span data-cite-area>Canada</span>, <span data-cite-count>{ca["n"]:,}</span> businesses with '
+        f'$30,000 to $5 million in annual revenue. Mean annual revenue: '
+        f'<span data-cite-revenue>{money(ca["mean"][0])}</span> CAD.'
+        f'<span data-cite-quality>{escape(quality)}</span> Source: {escape(meta["source"])} '
+        f'· Business Bench, CoolCode.ca: <span data-cite-link data-record="{record}">{record}</span>'
+    )
+    return citation(content, "financial benchmark", key="cite-benchmark")
+
+
 def report(p, meta, featured=False, heading_text=None):
     year = meta["year"]
     areas = p["areas"]
@@ -169,6 +189,7 @@ def report(p, meta, featured=False, heading_text=None):
     return f"""<section class="report" id="financial-profile"><div class="report-top"><div><p class="eyebrow">{heading} · {year} · NAICS {p["code"]}</p>
 <h2>{escape(heading_text or p["name"])}</h2><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
 <div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong></div><div class="kpi"><span>Businesses profitable</span><strong id="profit-share">{pct(ca["profitable"])}</strong></div></div>
+{financial_citation(p, meta)}
 <p>Businesses in this profile reported <strong>$30,000 to $5 million</strong> in annual revenue.{alias}</p>
 <div class="columns"><div><h3>What did businesses report?</h3><table><thead><tr><th scope="col">Annual item</th><th scope="col">Mean CAD</th><th scope="col">Quality</th></tr></thead><tbody>{table_rows}</tbody></table>
 <p class="line">Net profit as a share of revenue: <strong id="margin">{pct(margin(ca))}</strong>. This benchmark divides the published average profit by average revenue. Rent is already included in operating expenses.</p>
@@ -275,18 +296,26 @@ def restaurant_intro(profile, locations, profiles):
     desc = (f"In {period}, Canada had {employees:,} restaurant locations with employees. "
             "See the full-service and limited-service counts and the separate figures for locations without employees.")
     header = profile_header(profile, title, lead)
+    table_links = []
+    table_refs = []
+    for key in ("with_employees", "without_employees"):
+        table = locations["tables"][key]
+        url = "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=" + table.replace("-", "")
+        table_links.append(a(url, "Table " + table))
+        table_refs.append(f"Table {table}: {url}")
+    quoted = (f"Statistics Canada, Canadian Business Counts, {period}. Canada had {employees:,} full-service and "
+              f"limited-service restaurant locations with employees (NAICS 7225). A separate table counted {without:,} "
+              "locations without employees. Each reporting location of a chain can count separately. "
+              + " · ".join(table_refs) + " · Business Bench, CoolCode.ca: " + BASE + "records/7225/#restaurant-count")
     body = [header, f'<p>A separate table recorded {without:,} locations without employees. Each location of a chain can count separately. '
             'The register records locations by industry. Current opening status needs to be checked with the operator.</p>',
+            citation(escape(quoted), "restaurant count", key="cite-restaurants"),
             '<table id="restaurant-count"><caption>Restaurant locations in Canada by service type, ' + escape(period) + '</caption>'
             '<thead><tr><th scope="col">Service type</th><th scope="col">With employees</th><th scope="col">Without employees</th></tr></thead><tbody>']
     for code, label in (("722511", "Full-service restaurants"), ("722512", "Limited-service eating places")):
         link = a("../" + code + "/", label) if code in profiles else label
         body.append(f'<tr><th scope="row">{link}</th><td>{counts[code][0]:,}</td><td>{counts[code][1]:,}</td></tr>')
     body.append(f'</tbody><tfoot><tr><th scope="row">Both types (NAICS 7225)</th><td>{employees:,}</td><td>{without:,}</td></tr></tfoot></table>')
-    table_links = []
-    for key in ("with_employees", "without_employees"):
-        table = locations["tables"][key]
-        table_links.append(a("https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=" + table.replace("-", ""), "Table " + table))
     body.append('<p>Statistics Canada publishes both counts in its Canadian Business Counts tables. ' + " · ".join(table_links) + '.</p>')
     body.append('<p>' + a("https://coolcode.ca/mainstreetcensus/records/industry-7225/", "Explore restaurant locations with employees by community")
                 + " · " + a("https://coolcode.ca/field-notes/counting-restaurant-locations-in-langley/", "How the two Langleys compare")

@@ -426,3 +426,11 @@ footer {
   font-weight: 700;
   background: var(--pale);
 }
+
+.citation { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .8rem; margin: .7rem 0 1rem; font-size: .9rem; }
+.citation button { min-height: 40px; padding: .35rem .75rem; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: .3rem; font: inherit; cursor: pointer; }
+.citation [hidden], .citation [role="status"]:empty { display: none; }
+.citation details { margin: 0; padding: 0; border: 0; background: transparent; }
+.citation details[open] { flex-basis: 100%; }
+.citation summary { cursor: pointer; text-decoration: underline; text-underline-offset: .15em; }
+.citation [data-citation-text] { max-width: 76ch; margin: .5rem 0; overflow-wrap: anywhere; user-select: all; }

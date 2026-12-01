@@ -117,6 +117,18 @@ if (dataNode) {
       ...document.querySelectorAll("[data-quartile]"),
     ].entries())
       item.textContent = money(row.quartiles[i]);
+    const citation = $("#cite-benchmark");
+    const link = citation.querySelector("[data-cite-link]");
+    citation.querySelector("[data-cite-area]").textContent = geos[region.value];
+    citation.querySelector("[data-cite-count]").textContent = row.n.toLocaleString("en-CA");
+    citation.querySelector("[data-cite-revenue]").textContent = money(row.mean[0]);
+    citation.querySelector("[data-cite-quality]").textContent = row.q[0]
+      ? " Revenue quality grade " + row.q[0] + "." + (row.q[0] === "E" ? " Use with caution." : "")
+      : "";
+    const record = new URL(link.dataset.record);
+    if (region.value !== "00") record.searchParams.set("area", region.value);
+    link.textContent = record.href;
+    citation.querySelector('[role="status"]').textContent = "";
     if ($("#answer").textContent) recalculate();
   }
   region.addEventListener("change", () => {

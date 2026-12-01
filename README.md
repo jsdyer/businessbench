@@ -1,7 +1,7 @@
 # Business Bench
 
 <!-- coolcode:guide -->
-Choose a Canadian industry and region, then enter annual revenue and expenses to compare a profit margin privately. In 2024, the 7,546 businesses in the photographic services cohort averaged $142,100 in revenue and $49,300 in net profit. Open a profile for quality grades, revenue quartiles and the original ISED files. The restaurant profile also breaks down the national location counts by service type and whether the locations have employees. Compare standard incorporation fees for a numbered or named company federally, in British Columbia, Ontario or Nova Scotia.
+Choose a Canadian industry and region, then enter annual revenue and expenses to compare a profit margin privately. In 2024, the 7,546 businesses in the photographic services cohort averaged $142,100 in revenue and $49,300 in net profit. Open a profile for quality grades, revenue quartiles and the original ISED files. Copy the restaurant location count with its two Statistics Canada sources, or choose a region to cite that region’s financial benchmark. Compare standard incorporation fees for a numbered or named company federally, in British Columbia, Ontario or Nova Scotia.
 <!-- /coolcode:guide -->
 
 [Open Business Bench](https://coolcode.ca/businessbench/) · [Browse industry profiles](https://coolcode.ca/businessbench/records/) · [Download the financial data](https://coolcode.ca/businessbench/data/benchmarks.csv)
@@ -19,6 +19,8 @@ The project publishes one self-canonical, readable HTML page per industry, along
 ## Restaurant locations and financial benchmarks
 
 [How many restaurants are there in Canada?](https://coolcode.ca/businessbench/records/7225/) reports the published national location counts for full-service restaurants and limited-service eating places. The two component rows add to NAICS 7225 within each employment category. A chain can operate several locations. The separate financial panel is an annual ISED cohort subject to a revenue threshold and uses businesses as the unit.
+
+Each citation includes its reference period, unit, source and a link back to the result. The financial citation follows the selected region and excludes anything a visitor enters in the margin calculator. The restaurant-count citation always refers to Canada. Visitors can open Read citation and copy the text by hand.
 
 To update the dated comparison, download the Statistics Canada English CSVs for the same reference edition from [the table with employees](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3310117401) and [the table without employees](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3310117501). Select `GEO = Canada` and the three NAICS rows 7225, 722511 and 722512. In the first table select only `Employment size = Total, with employees`. Check the table titles for the published reference month, confirm that the values are published numbers in units, then update the paired counts, reference period and table IDs in `data/restaurant-locations.json`. The build checks the subtotals and keeps the saved edition date visible. This comparison is maintained separately from the ISED collector.
 
