@@ -15,6 +15,10 @@
     "cadence": "Monthly",
     "probes": [{"label":"ISED sources checked","url":"https://coolcode.ca/businessbench/data/status.json","path":["checked_at"],"count_at":{"path":["industry_count"],"unit":"industry profiles"}}]
   },
-  "use_cases": [{ "title": "Compare incorporation filing fees", "path": "fees.html" }],
+  "use_cases": [
+    { "title": "Compare incorporation filing fees", "path": "fees.html" },
+    { "title": "How many restaurant locations are there in Canada?", "path": "records/7225/" },
+    { "title": "New car dealer revenue and profit in Canada", "path": "records/44111/" }
+  ],
   "result_directory": { "title": "Canadian small-business industry financial profiles", "path": "records/" }
 }

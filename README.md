@@ -1,7 +1,7 @@
 # Business Bench
 
 <!-- coolcode:guide -->
-Choose a Canadian industry and region, then enter annual revenue and expenses to compare a profit margin privately. In 2024, the 7,546 businesses in the photographic services cohort averaged $142,100 in revenue and $49,300 in net profit. Open a profile for quality grades, revenue quartiles and the original ISED files. Compare standard incorporation fees for a numbered or named company federally, in British Columbia, Ontario or Nova Scotia.
+Choose a Canadian industry and region, then enter annual revenue and expenses to compare a profit margin privately. In 2024, the 7,546 businesses in the photographic services cohort averaged $142,100 in revenue and $49,300 in net profit. Open a profile for quality grades, revenue quartiles and the original ISED files. The restaurant profile also breaks down the national location counts by service type and whether the locations have employees. Compare standard incorporation fees for a numbered or named company federally, in British Columbia, Ontario or Nova Scotia.
 <!-- /coolcode:guide -->
 
 [Open Business Bench](https://coolcode.ca/businessbench/) · [Browse industry profiles](https://coolcode.ca/businessbench/records/) · [Download the financial data](https://coolcode.ca/businessbench/data/benchmarks.csv)
@@ -16,6 +16,12 @@ The private calculator divides the visitor’s profit (revenue less expenses) by
 
 The project publishes one self-canonical, readable HTML page per industry, along with an HTML directory, child sitemap and a full CSV. National figures, the regional summary, source references and links to related profiles work with JavaScript disabled. CSV blanks represent unavailable values. Quality columns apply to the immediately preceding amount.
 
+## Restaurant locations and financial benchmarks
+
+[How many restaurants are there in Canada?](https://coolcode.ca/businessbench/records/7225/) reports the published national location counts for full-service restaurants and limited-service eating places. The two component rows add to NAICS 7225 within each employment category. A chain can operate several locations. The separate financial panel is an annual ISED cohort subject to a revenue threshold and uses businesses as the unit.
+
+To update the dated comparison, download the Statistics Canada English CSVs for the same reference edition from [the table with employees](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3310117401) and [the table without employees](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3310117501). Select `GEO = Canada` and the three NAICS rows 7225, 722511 and 722512. In the first table select only `Employment size = Total, with employees`. Check the table titles for the published reference month, confirm that the values are published numbers in units, then update the paired counts, reference period and table IDs in `data/restaurant-locations.json`. The build checks the subtotals and keeps the saved edition date visible. This comparison is maintained separately from the ISED collector.
+
 ## Incorporation filing fees
 
 [Compare incorporation fees](https://coolcode.ca/businessbench/fees.html) for ordinary for-profit share companies in four jurisdictions. The comparison separates the basic filing from name searches and identifies supplier-priced reports. Service charges, annual filing costs and extra-provincial registrations fall outside the totals. Private quote entries remain in the tab. Each row links to the registry. To refresh the fee page, verify those links, edit the amounts in cents in `config/incorporation-fees.json`, and set its review date to the actual date of that check. This editorial review runs separately from the ISED collector.
@@ -26,7 +32,7 @@ On the seventh day of each month at **11:19 UTC**, the refresh workflow checks t
 
 ## Expand or customize
 
-Edit `config/profiles.json` to change the welcome example or related industry links. Use current profile codes from the directory. The industry finder accepts all codes in the saved edition. To add a financial indicator, verify its exact bilingual CSV heading and unit against the official dictionary, extend the collector’s extracted fields and update the report, CSV and tests together. The collector decompresses no upstream archives, accepts only bounded HTTPS downloads from the publisher and keeps compact, deterministic compressed JSON shards under `data/<year>/`. Earlier editions remain available in the repository after annual rollover.
+Edit `config/profiles.json` to change the welcome example, related industry links or plain-language financial headlines. Use current profile codes from the directory. The industry finder accepts all codes in the saved edition. To add a financial indicator, verify its exact bilingual CSV heading and unit against the official dictionary, extend the collector’s extracted fields and update the report, CSV and tests together. The collector decompresses no upstream archives, accepts only bounded HTTPS downloads from the publisher and keeps compact, deterministic compressed JSON shards under `data/<year>/`. Earlier editions remain available in the repository after annual rollover.
 
 ```sh
 # Optional source check. Ordinary builds are offline.

@@ -58,7 +58,9 @@ def main():
                     exact=True,
                 ).click()
                 assert page.url == url + "records/7225/"
-                expect(page.locator("h1")).to_contain_text("financial benchmarks")
+                expect(page.locator("h1")).to_have_text("How many restaurants are there in Canada?")
+                assert page.locator(".lead").bounding_box()["y"] < 650
+                expect(page.locator("#restaurant-count tfoot")).to_contain_text("Both types")
                 expect(page.locator("#cohort")).to_contain_text("Canada")
                 initial_mean = page.locator(".kpi strong").first.inner_text()
                 page.locator("#region").select_option("35")
@@ -101,6 +103,9 @@ def main():
                 ).to_be_visible()
                 expect(static.locator("#industry-find")).to_be_hidden()
                 expect(static.locator("#revenue")).to_be_hidden()
+                static.goto(url + "records/44111/")
+                expect(static.locator("h1")).to_contain_text("New car dealer revenue and profit")
+                expect(static.locator(".lead")).to_contain_text("$30,000 to $5 million")
                 static.goto(url + "records/7225/")
                 expect(static.locator("#cohort")).to_contain_text("businesses · Canada")
                 static.get_by_text("Published regions for", exact=False).click()

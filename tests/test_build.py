@@ -43,6 +43,20 @@ class PublishedBenchmarks(unittest.TestCase):
             for alias in row["aliases"]:
                 self.assertNotIn(alias, self.rows)
 
+    def test_national_restaurant_location_counts_are_separate_from_financial_cohort(self):
+        page = (self.site / 'records/7225/index.html').read_text()
+        data = json.loads((ROOT / 'data/restaurant-locations.json').read_text())
+        table = page.split('<table id="restaurant-count">')[1].split('</table>')[0]
+        for pair in data["counts"].values():
+            for number in pair:
+                self.assertIn(f">{number:,}</td>", table)
+        self.assertIn(data["reference_period"], table)
+        self.assertIn("With employees", table)
+        self.assertIn("Without employees", table)
+        self.assertIn('records/industry-7225/', page)
+        self.assertIn('href="../7225/#restaurant-count"',
+                      (self.site / "records/722511/index.html").read_text())
+
     def test_download_uses_source_units_and_suppression(self):
         with (self.site / "data/benchmarks.csv").open(newline="") as csv_file:
             rows = list(csv.DictReader(csv_file))

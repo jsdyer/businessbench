@@ -414,3 +414,15 @@ footer {
 .fee-row p {margin:.7rem 0}
 #quote-label[hidden] {display:none}
 #fee-answer {font-weight:bold}
+
+#restaurant-count {
+  max-width: 43rem;
+  margin: 1rem 0;
+}
+#restaurant-count :is(th, td):not(:first-child) {
+  text-align: right;
+}
+#restaurant-count tfoot {
+  font-weight: 700;
+  background: var(--pale);
+}

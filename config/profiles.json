@@ -1,4 +1,47 @@
 {
   "featured": "54192",
-  "explore": ["7225", "5415", "81111", "54192"]
+  "explore": [
+    "7225",
+    "5415",
+    "81111",
+    "54192"
+  ],
+  "financial_headlines": {
+    "44111": {
+      "subject": "Canadian new car dealers",
+      "title": "New car dealer revenue and profit in Canada"
+    },
+    "54194": {
+      "subject": "Canadian veterinary services businesses",
+      "title": "Veterinary practice revenue and profit in Canada"
+    },
+    "54181": {
+      "subject": "Canadian advertising agencies",
+      "title": "Advertising agency revenue and profit in Canada"
+    },
+    "32311": {
+      "subject": "Canadian printing businesses",
+      "title": "Printing business revenue and profit in Canada"
+    },
+    "31-33": {
+      "subject": "Canadian manufacturers",
+      "title": "Canadian manufacturing revenue and profit benchmarks"
+    },
+    "5161": {
+      "subject": "Canadian radio and television broadcasters",
+      "title": "Radio and television broadcasting revenue and profit in Canada"
+    },
+    "71391": {
+      "subject": "Canadian golf courses and country clubs",
+      "title": "Golf course and country club revenue and profit in Canada"
+    },
+    "722511": {
+      "subject": "Canadian full-service restaurants",
+      "title": "Full-service restaurant revenue and profit in Canada"
+    },
+    "722512": {
+      "subject": "Canadian limited-service eating places",
+      "title": "Limited-service restaurant revenue and profit in Canada"
+    }
+  }
 }

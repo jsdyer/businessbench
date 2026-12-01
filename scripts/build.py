@@ -104,7 +104,7 @@ def finder(prefix):
 def sources(meta, profile, prefix):
     r = meta["resources"]
     return (
-        '<section class="sources"><h2>Sources and coverage</h2><p>Financial Performance Data is prepared from Canadian business tax records. '
+        '<section class="sources" id="sources"><h2>Sources and coverage</h2><p>Financial Performance Data is prepared from Canadian business tax records. '
         "This edition combines incorporated and unincorporated businesses with $30,000 to $5 million in annual revenue. "
         "All amounts are Canadian dollars. Publisher amounts in thousands are converted to dollars.</p>"
         f"<p>Reference year <strong>{meta['year']}</strong> · Source files checked {escape(meta['checked_at'][:10])} UTC. "
@@ -138,7 +138,7 @@ def sources(meta, profile, prefix):
     )
 
 
-def report(p, meta, featured=False):
+def report(p, meta, featured=False, heading_text=None):
     year = meta["year"]
     areas = p["areas"]
     ca = areas["00"]
@@ -166,8 +166,8 @@ def report(p, meta, featured=False):
         f"<li><strong>{escape(GEO[k])}</strong><br>{r['n']:,} businesses · {money(r['mean'][0])} average revenue</li>"
         for k, r in sorted(areas.items())
     )
-    return f"""<section class="report"><div class="report-top"><div><p class="eyebrow">{heading} · {year} · NAICS {p["code"]}</p>
-<h2>{escape(p["name"])}</h2><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
+    return f"""<section class="report" id="financial-profile"><div class="report-top"><div><p class="eyebrow">{heading} · {year} · NAICS {p["code"]}</p>
+<h2>{escape(heading_text or p["name"])}</h2><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
 <div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong></div><div class="kpi"><span>Businesses profitable</span><strong id="profit-share">{pct(ca["profitable"])}</strong></div></div>
 <p>Businesses in this profile reported <strong>$30,000 to $5 million</strong> in annual revenue.{alias}</p>
 <div class="columns"><div><h3>What did businesses report?</h3><table><thead><tr><th scope="col">Annual item</th><th scope="col">Mean CAD</th><th scope="col">Quality</th></tr></thead><tbody>{table_rows}</tbody></table>
@@ -197,7 +197,7 @@ def browse(p, prefix, profiles, examples):
         )
         related = [parent, *neighbours[:2], *related]
     links = [
-        a(prefix + "records/" + k + "/", profiles[k]["name"])
+        a(prefix + "records/" + k + "/", "Restaurant counts and financial benchmarks in Canada" if k == "7225" else profiles[k]["name"])
         for k in dict.fromkeys(related)
         if k in profiles and k != code
     ]
@@ -230,6 +230,68 @@ def browse(p, prefix, profiles, examples):
         + a("https://coolcode.ca/wagewindow/", "Look up Canadian occupational wages")
         + "</p></section>"
     )
+
+
+def financial_intro(profile, meta, headline):
+    ca = profile["areas"]["00"]
+    subject = headline["subject"]
+    year = meta["year"]
+    revenue = money(ca["mean"][0])
+    sentence = f"{subject} in ISED’s {year} benchmark averaged {revenue} in annual revenue."
+    lead = f"{sentence} The data covers {ca['n']:,} businesses with annual revenue from $30,000 to $5 million."
+    desc = f"{sentence} See profitability and costs for the $30,000 to $5 million revenue group."
+    profit = ca["mean"][2]
+    if profit is not None:
+        measure = "net loss" if profit < 0 else "net profit"
+        lead += f" Average {measure} was {money(abs(profit))}."
+        if ca["q"][2] == "E":
+            lead += " ISED flags this profit estimate for use with caution."
+    title = headline["title"]
+    actions = a("#financial-profile", "Compare regions") + " · " + a("#sources", "Check the financial data")
+    if profile["code"] in {"722511", "722512"}:
+        actions += " · " + a("../7225/#restaurant-count", "How many restaurant locations are there in Canada?")
+    return title, desc, profile_header(profile, title, lead) + f'<p class="subnav">{actions}</p></div>'
+
+
+def profile_header(profile, title, lead):
+    return (f'<div class="hgroup"><p class="eyebrow">{a("../", "Industry profiles")} / NAICS {profile["code"]}</p>'
+            f'<h1>{escape(title)}</h1><p class="lead">{escape(lead)}</p>')
+
+
+def restaurant_intro(profile, locations, profiles):
+    period = locations["reference_period"]
+    counts = locations["counts"]
+    if set(counts) != {"7225", "722511", "722512"} or any(
+        len(pair) != 2 or any(type(value) is not int or value < 0 for value in pair)
+        for pair in counts.values()
+    ):
+        raise ValueError("Expected two national location counts for each restaurant industry.")
+    if counts["7225"] != [a + b for a, b in zip(counts["722511"], counts["722512"])]:
+        raise ValueError("Restaurant subindustries must reconcile to the published national count.")
+    employees, without = counts["7225"]
+    title = "How many restaurants are there in Canada?"
+    lead = (f"Statistics Canada counted {employees:,} restaurant locations with employees in Canada in {period}. "
+            "That count includes full-service restaurants and limited-service eating places.")
+    desc = (f"In {period}, Canada had {employees:,} restaurant locations with employees. "
+            "See the full-service and limited-service counts and the separate figures for locations without employees.")
+    header = profile_header(profile, title, lead)
+    body = [header, f'<p>A separate table recorded {without:,} locations without employees. Each location of a chain can count separately. '
+            'The register records locations by industry. Current opening status needs to be checked with the operator.</p>',
+            '<table id="restaurant-count"><caption>Restaurant locations in Canada by service type, ' + escape(period) + '</caption>'
+            '<thead><tr><th scope="col">Service type</th><th scope="col">With employees</th><th scope="col">Without employees</th></tr></thead><tbody>']
+    for code, label in (("722511", "Full-service restaurants"), ("722512", "Limited-service eating places")):
+        link = a("../" + code + "/", label) if code in profiles else label
+        body.append(f'<tr><th scope="row">{link}</th><td>{counts[code][0]:,}</td><td>{counts[code][1]:,}</td></tr>')
+    body.append(f'</tbody><tfoot><tr><th scope="row">Both types (NAICS 7225)</th><td>{employees:,}</td><td>{without:,}</td></tr></tfoot></table>')
+    table_links = []
+    for key in ("with_employees", "without_employees"):
+        table = locations["tables"][key]
+        table_links.append(a("https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=" + table.replace("-", ""), "Table " + table))
+    body.append('<p>Statistics Canada publishes both counts in its Canadian Business Counts tables. ' + " · ".join(table_links) + '.</p>')
+    body.append('<p>' + a("https://coolcode.ca/mainstreetcensus/records/industry-7225/", "Explore restaurant locations with employees by community")
+                + " · " + a("https://coolcode.ca/field-notes/counting-restaurant-locations-in-langley/", "How the two Langleys compare")
+                + " · " + a("#financial-profile", "Compare restaurant finances") + '</p></div>')
+    return title, desc, "".join(body)
 
 
 def build(root=ROOT):
@@ -362,20 +424,29 @@ def build(root=ROOT):
                             *row["quartiles"],
                         ]
                     )
+        restaurant_counts = read(root / "data/restaurant-locations.json")
         links = []
         for p in items:
             code = p["code"]
             nam = p["name"]
             count = p["areas"]["00"]["n"]
             revenue = money(p["areas"]["00"]["mean"][0])
+            title = nam + " revenue, expenses and profit in Canada"
+            report_title = None
             desc = f"Compare revenue, expenses and profit for {count:,} Canadian businesses in {nam} within ISED’s {meta['year']} $30,000 to $5 million cohort."
             intro = f'<div class="hgroup"><p class="eyebrow">{a("../", "Industry profiles")} / NAICS {code}</p><h1>{escape(nam)} financial benchmarks</h1><p class="lead">The {meta["year"]} Canadian cohort included {count:,} businesses averaging {revenue} in annual revenue. Choose a region or compare your own results below.</p></div>'
+            if code == "7225":
+                title, desc, intro = restaurant_intro(p, restaurant_counts, profiles)
+                report_title = "Restaurant revenue and profit by region"
+            elif code in config["financial_headlines"]:
+                title, desc, intro = financial_intro(p, meta, config["financial_headlines"][code])
+                report_title = "Financial benchmarks by region"
             save(
                 "records/" + code + "/",
-                nam + " revenue, expenses and profit in Canada",
+                title,
                 desc,
                 intro
-                + report(p, meta)
+                + report(p, meta, heading_text=report_title)
                 + browse(p, "../../", profiles, examples)
                 + sources(meta, p, "../../"),
             )
