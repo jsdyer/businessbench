@@ -18,6 +18,7 @@ from collectors.ised import GEO
 from search_metadata import add_search_metadata
 from fees import comparison as fee_comparison
 from citation import citation
+from chart import chart_data, location_chart, revenue_chart
 
 BASE = "https://coolcode.ca/businessbench/"
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -170,6 +171,7 @@ def report(p, meta, featured=False, heading_text=None):
     labels = ",".join(p["aliases"])
     alias = f" Equivalent NAICS codes: {escape(labels)}." if labels else ""
     heading = "Example industry" if featured else "Industry profile"
+    observations = chart_data(areas)
     table_rows = "".join(
         f'<tr><th scope="row">{label}</th><td class="amount" data-money="{i}">{money(ca["mean"][i])}</td>'
         f'<td data-quality="{i}">{escape(ca["q"][i] or "—")}</td></tr>'
@@ -189,6 +191,7 @@ def report(p, meta, featured=False, heading_text=None):
     return f"""<section class="report" id="financial-profile"><div class="report-top"><div><p class="eyebrow">{heading} · {year} · NAICS {p["code"]}</p>
 <h2>{escape(heading_text or p["name"])}</h2><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
 <div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong></div><div class="kpi"><span>Businesses profitable</span><strong id="profit-share">{pct(ca["profitable"])}</strong></div></div>
+{revenue_chart(p, year, observations)}
 {financial_citation(p, meta)}
 <p>Businesses in this profile reported <strong>$30,000 to $5 million</strong> in annual revenue.{alias}</p>
 <div class="columns"><div><h3>What did businesses report?</h3><table><thead><tr><th scope="col">Annual item</th><th scope="col">Mean CAD</th><th scope="col">Quality</th></tr></thead><tbody>{table_rows}</tbody></table>
@@ -201,7 +204,7 @@ def report(p, meta, featured=False, heading_text=None):
 <noscript><p>JavaScript enables the private calculator and region selector. The national figures and regional summary below are available to read.</p></noscript>
 <details><summary>Average revenue within each revenue quartile</summary><p>ISED groups businesses by revenue into four equal-sized groups. Values shown are the average within each group.</p><table><thead><tr><th>Revenue group</th><th>Mean CAD</th></tr></thead><tbody>{quartiles}</tbody></table></details>
 <details><summary>Published regions for {escape(p["name"])}</summary><ul class="region-list">{reg}</ul><p>Only areas with a published count and average revenue appear. Combined regions overlap their member provinces or territories.</p></details>
-</section><script type="application/json" id="profile-data">{enc({"areas": areas, "geos": {k: GEO[k] for k in areas}})}</script>"""
+</section><script type="application/json" id="profile-data">{enc({"areas": areas, "geos": {k: GEO[k] for k in areas}, "flow": observations})}</script>"""
 
 
 def browse(p, prefix, profiles, examples):
@@ -260,7 +263,8 @@ def financial_intro(profile, meta, headline):
     revenue = money(ca["mean"][0])
     sentence = f"{subject} in ISED’s {year} benchmark averaged {revenue} in annual revenue."
     lead = f"{sentence} The data covers {ca['n']:,} businesses with annual revenue from $30,000 to $5 million."
-    desc = f"{sentence} See profitability and costs for the $30,000 to $5 million revenue group."
+    desc = (f"{year} benchmark for {ca['n']:,} {subject.removeprefix('Canadian ')} in Canada with $30,000 to $5 million in revenue. "
+            f"Mean revenue was {revenue}. Compare costs and net profit per $100.")
     profit = ca["mean"][2]
     if profit is not None:
         measure = "net loss" if profit < 0 else "net profit"
@@ -268,7 +272,7 @@ def financial_intro(profile, meta, headline):
         if ca["q"][2] == "E":
             lead += " ISED flags this profit estimate for use with caution."
     title = headline["title"]
-    actions = a("#financial-profile", "Compare regions") + " · " + a("#sources", "Check the financial data")
+    actions = a("#revenue-chart", "See costs per $100") + " · " + a("#financial-profile", "Compare regions") + " · " + a("#sources", "Check the financial data")
     if profile["code"] in {"722511", "722512"}:
         actions += " · " + a("../7225/#restaurant-count", "How many restaurant locations are there in Canada?")
     return title, desc, profile_header(profile, title, lead) + f'<p class="subnav">{actions}</p></div>'
@@ -309,6 +313,7 @@ def restaurant_intro(profile, locations, profiles):
               + " · ".join(table_refs) + " · Business Bench, CoolCode.ca: " + BASE + "records/7225/#restaurant-count")
     body = [header, f'<p>A separate table recorded {without:,} locations without employees. Each location of a chain can count separately. '
             'The register records locations by industry. Current opening status needs to be checked with the operator.</p>',
+            location_chart(counts, period),
             citation(escape(quoted), "restaurant count", key="cite-restaurants"),
             '<table id="restaurant-count"><caption>Restaurant locations in Canada by service type, ' + escape(period) + '</caption>'
             '<thead><tr><th scope="col">Service type</th><th scope="col">With employees</th><th scope="col">Without employees</th></tr></thead><tbody>']
@@ -503,6 +508,8 @@ def build(root=ROOT):
             "urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         )
         for path in [
+            "",
+            "fees.html",
             "records/",
             *["records/" + code + "/" for code in sorted(profiles)],
         ]:

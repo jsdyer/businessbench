@@ -57,7 +57,7 @@ if (filter) {
 }
 const dataNode = $("#profile-data");
 if (dataNode) {
-  const { areas, geos } = JSON.parse(dataNode.textContent);
+  const { areas, geos, flow } = JSON.parse(dataNode.textContent);
   const region = $("#region"),
     form = $("#compare");
   const url = new URL(location.href);
@@ -99,7 +99,42 @@ if (dataNode) {
         ? " Your revenue falls outside this publication’s $30,000 to $5 million range."
         : "");
   }
+  function updateRevenueChart(area) {
+    const view = flow[area];
+    const span = view.high - view.low;
+    const zero = -100 * view.low / span;
+    const money100 = value => value === null ? "Unavailable" :
+      (value < 0 ? "−" : "") + "$" + Math.abs(value).toLocaleString("en-CA", {
+        minimumFractionDigits: 2, maximumFractionDigits: 2
+      });
+    const figure = $("#revenue-chart");
+    figure.style.setProperty("--zero", zero + "%");
+    figure.querySelector("[data-flow-region]").textContent = geos[area];
+    figure.querySelector("[data-flow-low]").textContent = money(view.low);
+    figure.querySelector("[data-flow-high]").textContent = money(view.high);
+    figure.querySelector("#flow-key").hidden = area === "00";
+    for (const row of figure.querySelectorAll("[data-flow-row]")) {
+      const i = Number(row.dataset.flowRow);
+      const value = view.values[i];
+      const change = 100 * (value ?? 0) / span;
+      const bar = row.querySelector(".flow-bar");
+      bar.style.left = (zero + Math.min(0, change)) + "%";
+      bar.style.width = Math.abs(change) + "%";
+      row.querySelector("[data-flow-value]").textContent = money100(value);
+      const grade = cohort => [cohort.q[0], cohort.q[Number(row.dataset.meanIndex)]].includes("E");
+      row.querySelector("[data-flow-caution]").hidden = value === null || !grade(areas[area]);
+      const benchmark = flow["00"].values[i];
+      const reference = row.querySelector(".flow-reference");
+      reference.hidden = area === "00" || benchmark === null;
+      if (!reference.hidden) reference.style.left = (100 * (benchmark - view.low) / span) + "%";
+      const baseline = row.querySelector("[data-flow-baseline]");
+      baseline.hidden = area === "00";
+      baseline.textContent = "Canada " + money100(benchmark) +
+        (benchmark !== null && grade(areas["00"]) ? " · Use with caution" : "");
+    }
+  }
   function update() {
+    updateRevenueChart(region.value);
     const row = areas[region.value];
     $("#cohort").textContent =
       row.n.toLocaleString() + " businesses · " + geos[region.value];

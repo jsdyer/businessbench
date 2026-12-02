@@ -3,6 +3,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
+import json
 from pathlib import Path
 import tempfile
 import threading
@@ -114,7 +115,25 @@ def main():
                 static.goto(url + "records/44111/")
                 expect(static.locator("h1")).to_contain_text("New car dealer revenue and profit")
                 expect(static.locator(".lead")).to_contain_text("$30,000 to $5 million")
+                financial = json.loads(static.locator("#profile-data").text_content())
+                national = static.locator("#revenue-chart [data-flow-value]").last.inner_text()
+                estimates = financial["areas"]["00"]
+                if estimates["mean"][2] is not None and "E" in (estimates["q"][0], estimates["q"][2]):
+                    expect(static.locator("#revenue-chart [data-flow-caution]").last).to_be_visible()
+                page.goto(url + "records/44111/?area=35#revenue-chart")
+                expect(page.locator("[data-flow-region]")).to_have_text("Ontario")
+                ontario = financial["flow"]["35"]["values"][-1]
+                display = "Unavailable" if ontario is None else ("−" if ontario < 0 else "") + f"${abs(ontario):,.2f}"
+                expect(page.locator("[data-flow-value]").last).to_have_text(display)
+                expect(page.locator("[data-flow-baseline]").last).to_contain_text("Canada " + national)
+                if estimates["mean"][2] is not None:
+                    expect(page.locator(".flow-reference").last).to_be_visible()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.locator("#region").select_option("00")
+                expect(page.locator(".flow-reference").last).to_be_hidden()
                 static.goto(url + "records/7225/")
+                employee_count = json.loads((ROOT / "data/restaurant-locations.json").read_text())["counts"]["7225"][0]
+                expect(static.locator(".location-chart")).to_contain_text(f"{employee_count:,} locations")
                 expect(static.locator("#cohort")).to_contain_text("businesses · Canada")
                 static.locator("#cite-restaurants summary").click()
                 expect(static.locator("#cite-restaurants [data-citation-text]")).to_be_visible()

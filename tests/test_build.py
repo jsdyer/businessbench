@@ -10,6 +10,7 @@ from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from chart import chart_data, location_chart, revenue_chart
 from build import BASE, build, margin, money, read_data
 from collectors.ised import dataset, discover, number, urls_for
 
@@ -29,7 +30,7 @@ class PublishedBenchmarks(unittest.TestCase):
         ]
         self.assertEqual(
             set(urls),
-            {BASE + "records/"}
+            {BASE, BASE + "fees.html", BASE + "records/"}
             | {BASE + "records/" + code + "/" for code in self.rows},
         )
         self.assertEqual(len(urls), len(set(urls)))
@@ -56,6 +57,19 @@ class PublishedBenchmarks(unittest.TestCase):
         self.assertIn('records/industry-7225/', page)
         self.assertIn('href="../7225/#restaurant-count"',
                       (self.site / "records/722511/index.html").read_text())
+
+    def test_chart_handles_losses_suppression_and_expenses_over_revenue(self):
+        national = {"mean": [1000, 600, 400, 300, 300], "q": ["A"] * 5}
+        region = {"mean": [800, None, -166, None, 966], "q": ["B"] * 5}
+        areas = {"00": national, "35": region}
+        chart = chart_data(areas)
+        self.assertEqual(chart["35"]["values"], [None, 120.75, -20.75])
+        self.assertEqual((chart["35"]["low"], chart["35"]["high"]), (-30, 130))
+        static = revenue_chart({"name": "Example", "areas": areas}, 2024, chart)
+        self.assertIn("$40.00", static)
+        self.assertNotIn("nan", static)
+        self.assertIn("0 locations", location_chart(
+            {"7225": [0, 5], "722511": [0, 1], "722512": [0, 4]}, "Test edition"))
 
     def test_download_uses_source_units_and_suppression(self):
         with (self.site / "data/benchmarks.csv").open(newline="") as csv_file:

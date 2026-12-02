@@ -434,3 +434,43 @@ footer {
 .citation details[open] { flex-basis: 100%; }
 .citation summary { cursor: pointer; text-decoration: underline; text-underline-offset: .15em; }
 .citation [data-citation-text] { max-width: 76ch; margin: .5rem 0; overflow-wrap: anywhere; user-select: all; }
+
+.flow, .location-chart {
+  background: #183d34;
+  color: #fff9e6;
+  border-radius: .65rem;
+  margin: 1.2rem 0;
+  padding: clamp(1rem, 3vw, 1.8rem);
+  font-variant-numeric: tabular-nums;
+}
+.flow figcaption, .location-chart figcaption {margin-bottom: 1.1rem}
+.flow figcaption p, .location-chart figcaption p {color: #d1dfc8; margin: 0 0 .2rem}
+.flow h3, .location-chart h2 {font-size: clamp(1.6rem,4vw,2.25rem); max-width: 31ch}
+.flow-axis, .flow-read, .flow-details {display: flex; justify-content: space-between; gap: .55rem; align-items: baseline}
+.flow-axis, .flow-details, .flow-key, .flow-note, .location-chart li p {font-size: .92rem}
+.flow-axis {color: #d1dfc8; border-bottom: 1px solid #74938a; padding-bottom: .2rem}
+.flow-rows, .location-chart ul {list-style: none; margin: .7rem 0; padding: 0}
+.flow-row + .flow-row {margin-top: .7rem}
+.flow-read strong {font-size: 1.16rem; text-align: right}
+.flow-track, .location-track {position: relative; height: .95rem; margin: .2rem 0;
+  background: repeating-linear-gradient(90deg,#2e5047 0 calc(10% - 1px),#567469 calc(10% - 1px) 10%);}
+.flow-track::after {content:""; position:absolute; left:var(--zero); height:100%; width:1px; background:#e6e8ce}
+.flow-bar {position:absolute; height:100%; background:#e8bb73}
+.flow-row:nth-child(2) .flow-bar {background:repeating-linear-gradient(55deg,#c2cfa3 0 5px,#a7bf89 5px 7px)}
+.flow-row:nth-child(3) .flow-bar {background:#62cab2}
+.flow-reference {position:absolute; top:-3px; bottom:-3px; width:3px; background:white; box-shadow:0 0 0 1px #183d34; transform:translateX(-50%)}
+.flow-details {flex-wrap:wrap;color:#ebf2df}
+.flow-details small {font-size:inherit;color:#ffdfac}
+.flow-key {display:flex;align-items:center;gap:.5rem}
+.flow-key i {display:inline-block;height:1em;border-left:3px solid white}
+.flow-note, .location-chart>p {max-width:78ch;color:#d4e2d5; margin:.8rem 0 0}
+.location-chart {max-width:48rem}
+.location-chart li + li {margin-top:1rem}
+.location-track {display:flex; height:1.5rem}
+.location-track i:first-child {background:#e8bb73}
+.location-track i:last-child {background:repeating-linear-gradient(55deg,#87ceb7 0 5px,#65b79e 5px 7px)}
+.location-chart li p {margin:.3rem 0}
+.location-chart li p b:first-child {color:#f5d59e}
+.location-chart li p b:last-child {color:#a7f1d7}
+
+.flow-scope a {color: #fff3c3; margin-left: .4rem; text-underline-offset: .2em}

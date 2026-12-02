@@ -18,7 +18,9 @@
   "use_cases": [
     { "title": "Compare incorporation filing fees", "path": "fees.html" },
     { "title": "How many restaurant locations are there in Canada?", "path": "records/7225/" },
-    { "title": "New car dealer revenue and profit in Canada", "path": "records/44111/" }
+    { "title": "New car dealer costs and profit per $100 of revenue", "path": "records/44111/" },
+    { "title": "Veterinary practice revenue and profit in Canada", "path": "records/54194/" },
+    { "title": "Full-service restaurant costs and profit", "path": "records/722511/" }
   ],
   "result_directory": { "title": "Canadian small-business industry financial profiles", "path": "records/" }
 }

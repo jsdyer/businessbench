@@ -1,7 +1,7 @@
 # Business Bench
 
 <!-- coolcode:guide -->
-Choose a Canadian industry and region, then enter annual revenue and expenses to compare a profit margin privately. In 2024, the 7,546 businesses in the photographic services cohort averaged $142,100 in revenue and $49,300 in net profit. Open a profile for quality grades, revenue quartiles and the original ISED files. Copy the restaurant location count with its two Statistics Canada sources, or choose a region to cite that region’s financial benchmark. Compare standard incorporation fees for a numbered or named company federally, in British Columbia, Ontario or Nova Scotia.
+Choose a Canadian industry and region, then enter annual revenue and expenses to compare a profit margin privately. In 2024, the 7,546 businesses in the photographic services cohort averaged $142,100 in revenue and $49,300 in net profit. Follow each $100 of revenue into cost of sales, operating expenses and net profit. Choose a region to see its figures against Canada on the same scale. Copy the restaurant location count with its two Statistics Canada sources, or choose a region to cite that region’s financial benchmark. Compare standard incorporation fees for a numbered or named company federally, in British Columbia, Ontario or Nova Scotia.
 <!-- /coolcode:guide -->
 
 [Open Business Bench](https://coolcode.ca/businessbench/) · [Browse industry profiles](https://coolcode.ca/businessbench/records/) · [Download the financial data](https://coolcode.ca/businessbench/data/benchmarks.csv)
@@ -14,11 +14,13 @@ A national industry earns a profile when the source supplies a business count an
 
 The private calculator divides the visitor’s profit (revenue less expenses) by revenue. Its peer margin divides ISED’s published mean net profit by mean revenue for the selected cohort. Independently rounded figures may differ from subtracting the displayed means. The percentage of profitable businesses is a separate published measure. Visitors’ financial inputs remain in memory and have no submission names, analytics events or storage. The selected geography can be shared using the public `?area=` parameter. Standard CoolCode metrics record ordinary page activity.
 
+Each financial profile also shows cost of sales, operating expenses and net profit per $100 of mean revenue. A region change pins the corresponding national values beside the selected region. Negative amounts extend left of zero. A missing input stays unavailable. A grade E on either the amount or its revenue denominator is flagged. Because the source rounds each mean independently, the displayed amounts may differ slightly from $100 in total.
+
 The project publishes one self-canonical, readable HTML page per industry, along with an HTML directory, child sitemap and a full CSV. National figures, the regional summary, source references and links to related profiles work with JavaScript disabled. CSV blanks represent unavailable values. Quality columns apply to the immediately preceding amount.
 
 ## Restaurant locations and financial benchmarks
 
-[How many restaurants are there in Canada?](https://coolcode.ca/businessbench/records/7225/) reports the published national location counts for full-service restaurants and limited-service eating places. The two component rows add to NAICS 7225 within each employment category. A chain can operate several locations. The separate financial panel is an annual ISED cohort subject to a revenue threshold and uses businesses as the unit.
+[How many restaurants are there in Canada?](https://coolcode.ca/businessbench/records/7225/) reports the published national location counts for full-service restaurants and limited-service eating places. The chart shows the full-service and limited-service shares within each employment category. The two component rows add to NAICS 7225 within each employment category. A chain can operate several locations. The separate financial panel is an annual ISED cohort subject to a revenue threshold and uses businesses as the unit.
 
 Each citation includes its reference period, unit, source and a link back to the result. The financial citation follows the selected region and excludes anything a visitor enters in the margin calculator. The restaurant-count citation always refers to Canada. Visitors can open Read citation and copy the text by hand.
 
