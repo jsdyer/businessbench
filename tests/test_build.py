@@ -22,6 +22,17 @@ class PublishedBenchmarks(unittest.TestCase):
         build(ROOT)
         cls.site = ROOT / "dist"
 
+    def test_dataset_describes_the_financial_cohort_and_download(self):
+        page = (self.site / "index.html").read_text()
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page).group(1))["@graph"]
+        item, = (node for node in graph if node["@type"] == "Dataset")
+        self.assertIn(str(self.meta["year"]), item["description"])
+        self.assertIn("$30,000 to $5 million", item["description"])
+        self.assertIn("incorporated and unincorporated", item["description"])
+        self.assertEqual(item["isBasedOn"], self.meta["source"])
+        self.assertEqual(item["distribution"]["contentUrl"], BASE + "data/benchmarks.csv")
+        self.assertTrue((self.site / "data/benchmarks.csv").is_file())
+
     def test_no_indexable_dead_ends_or_alias_duplicates(self):
         urls = [
             e.text

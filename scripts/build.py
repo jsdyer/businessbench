@@ -408,6 +408,15 @@ def build(root=ROOT):
                     "@type": "Dataset",
                     "@id": BASE + "#ised",
                     "name": f"ISED Canadian small-business financial benchmarks, {meta['year']}",
+                    "description": (
+                        f"Mean revenue, expenses and net profit by Canadian industry and published region in {meta['year']}. "
+                        "The figures combine incorporated and unincorporated businesses with annual revenue "
+                        "of $30,000 to $5 million CAD."
+                    ),
+                    "distribution": {
+                        "@type": "DataDownload", "encodingFormat": "text/csv",
+                        "contentUrl": BASE + "data/benchmarks.csv",
+                    },
                     "creator": {"@type": "Organization", "name": "Statistics Canada", "url": "https://www.statcan.gc.ca/"},
                     "publisher": {"@type": "Organization", "name": "Innovation, Science and Economic Development Canada"},
                     "isBasedOn": meta["source"],
