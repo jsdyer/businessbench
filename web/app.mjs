@@ -173,6 +173,24 @@ if (dataNode) {
     history.replaceState(null, "", next);
     update();
   });
+  const margins = $("#regional-margins");
+  function openMargins() {
+    if (margins && location.hash === "#regional-margins") margins.open = true;
+  }
+  openMargins();
+  window.addEventListener("hashchange", openMargins);
+  document.querySelector('a[href="#regional-margins"]')?.addEventListener("click", () => {
+    margins.open = true;
+  });
+  margins?.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-region]");
+    if (!button) return;
+    region.value = button.dataset.region;
+    region.dispatchEvent(new Event("change"));
+    history.replaceState(null, "", location.pathname + location.search + "#financial-profile");
+    region.focus({ preventScroll: true });
+    $("#financial-profile").scrollIntoView();
+  });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     recalculate();

@@ -159,6 +159,39 @@ def financial_citation(profile, meta):
     return citation(content, "financial benchmark", key="cite-benchmark")
 
 
+def regional_margins(profile, year):
+    areas = profile["areas"]
+    if len(areas) == 1:
+        return "<p>This edition has a Canadian benchmark only for this industry.</p>"
+    values = {k: margin(row) for k, row in areas.items()}
+    observed = [value for value in values.values() if value is not None]
+    low, high = min([0, *observed]), max([0, *observed])
+    span = high - low or 1
+    zero = -100 * low / span
+    rows = []
+    for key, row in sorted(areas.items()):
+        value = values[key]
+        bar = ""
+        if value is not None:
+            offset = 100 * value / span
+            bar = (f'<div class="margin-track" aria-hidden="true" style="--zero:{zero:.4f}%">'
+                   f'<span class="{"loss" if value < 0 else "gain"}" '
+                   f'style="left:{zero + min(offset, 0):.4f}%;width:{abs(offset):.4f}%"></span></div>')
+        caution = ' <small>Use with caution (grade E).</small>' if "E" in (row["q"][0], row["q"][2]) else ""
+        rows.append(
+            f'<li><div><strong>{escape(GEO[key])}</strong> · {row["n"]:,} businesses'
+            f'<br>Mean revenue {money(row["mean"][0])} · Mean net profit {money(row["mean"][2])}{caution}</div>'
+            f'<div>Margin <strong>{pct(value)}</strong>{bar}</div>'
+            f'<button type="button" class="interactive" data-region="{key}" '
+            f'aria-label="View costs for {escape(GEO[key])}">View costs</button></li>'
+        )
+    return (f'<details id="regional-margins"><summary>Published regions for {escape(profile["name"])} · compare profit margins</summary>'
+            f'<p>{year} · CAD · Annual revenue of $30,000 to $5 million. Each margin divides mean net profit by mean revenue. '
+            'Bars share one scale. Losses extend left of zero. A missing figure stays unavailable.</p>'
+            '<p>Combined regions overlap their provinces or territories. Avoid adding these counts together.</p>'
+            f'<ul class="region-list">{"".join(rows)}</ul></details>')
+
+
 def report(p, meta, featured=False, heading_text=None):
     year = meta["year"]
     areas = p["areas"]
@@ -184,10 +217,6 @@ def report(p, meta, featured=False, heading_text=None):
             ca["quartiles"],
         )
     )
-    reg = "".join(
-        f"<li><strong>{escape(GEO[k])}</strong><br>{r['n']:,} businesses · {money(r['mean'][0])} average revenue</li>"
-        for k, r in sorted(areas.items())
-    )
     return f"""<section class="report" id="financial-profile"><div class="report-top"><div><p class="eyebrow">{heading} · {year} · NAICS {p["code"]}</p>
 <h2>{escape(heading_text or p["name"])}</h2><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
 <div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong></div><div class="kpi"><span>Businesses profitable</span><strong id="profit-share">{pct(ca["profitable"])}</strong></div></div>
@@ -203,7 +232,7 @@ def report(p, meta, featured=False, heading_text=None):
 <button type="submit">Compare my margin</button><output id="answer" aria-live="polite"></output></form></div>
 <noscript><p>JavaScript enables the private calculator and region selector. The national figures and regional summary below are available to read.</p></noscript>
 <details><summary>Average revenue within each revenue quartile</summary><p>ISED groups businesses by revenue into four equal-sized groups. Values shown are the average within each group.</p><table><thead><tr><th>Revenue group</th><th>Mean CAD</th></tr></thead><tbody>{quartiles}</tbody></table></details>
-<details><summary>Published regions for {escape(p["name"])}</summary><ul class="region-list">{reg}</ul><p>Only areas with a published count and average revenue appear. Combined regions overlap their member provinces or territories.</p></details>
+{regional_margins(p, year)}
 </section><script type="application/json" id="profile-data">{enc({"areas": areas, "geos": {k: GEO[k] for k in areas}, "flow": observations})}</script>"""
 
 
@@ -258,24 +287,39 @@ def browse(p, prefix, profiles, examples):
 
 def financial_intro(profile, meta, headline):
     ca = profile["areas"]["00"]
-    subject = headline["subject"]
     year = meta["year"]
-    revenue = money(ca["mean"][0])
-    sentence = f"{subject} in ISED’s {year} benchmark averaged {revenue} in annual revenue."
-    lead = f"{sentence} The data covers {ca['n']:,} businesses with annual revenue from $30,000 to $5 million."
-    desc = (f"{year} benchmark for {ca['n']:,} {subject.removeprefix('Canadian ')} in Canada with $30,000 to $5 million in revenue. "
-            f"Mean revenue was {revenue}. Compare costs and net profit per $100.")
-    profit = ca["mean"][2]
+    name, code = profile["name"], profile["code"]
+    revenue, profit = ca["mean"][0], ca["mean"][2]
+    scope = "$30,000 to $5 million"
+    heading = headline["title"] if headline else f"{name} financial benchmarks in Canada"
+    cohort = f"{ca['n']:,} " + (headline["subject"].removeprefix("Canadian ") if headline else "businesses")
+    lead = (f"ISED’s {year} Canadian benchmark covers {cohort} with annual revenue "
+            f"of {scope}. Mean revenue was {money(revenue)}.")
     if profit is not None:
         measure = "net loss" if profit < 0 else "net profit"
-        lead += f" Average {measure} was {money(abs(profit))}."
-        if ca["q"][2] == "E":
-            lead += " ISED flags this profit estimate for use with caution."
-    title = headline["title"]
-    actions = a("#revenue-chart", "See costs per $100") + " · " + a("#financial-profile", "Compare regions") + " · " + a("#sources", "Check the financial data")
+        lead += f" Mean {measure} was {money(abs(profit))}."
+    rate = margin(ca)
+    if rate is not None:
+        lead += f" That gives a net margin of {pct(rate)}."
+    caution = "E" in (ca["q"][0], ca["q"][2])
+    if caution:
+        lead += " ISED grades at least one of these estimates E. Use it with caution."
+    title = f"{name} (NAICS {code}) · Canadian profit margins"
+    result = "See revenue, expenses and available profit estimates."
+    if rate is not None and not caution:
+        result = f"Mean revenue was {money(revenue)}. Net margin was {pct(rate)}."
+    elif revenue is not None and ca["q"][0] != "E":
+        result = f"Mean revenue was {money(revenue)}. Check profit quality grades."
+    regional = len(profile["areas"]) > 1
+    coverage = "Compare margins by region." if regional else "Canada only."
+    desc = (f"{year} Canadian benchmark for {ca['n']:,} businesses with {scope} in revenue. "
+            f"{result} {coverage}")
+    comparison = a("#regional-margins", "Compare regional margins") if regional else a("#financial-profile", "Canadian benchmark")
+    actions = " · ".join((comparison,
+                          a("#revenue-chart", "See costs per $100"), a("#sources", "Check the financial data")))
     if profile["code"] in {"722511", "722512"}:
         actions += " · " + a("../7225/#restaurant-count", "How many restaurant locations are there in Canada?")
-    return title, desc, profile_header(profile, title, lead) + f'<p class="subnav">{actions}</p></div>'
+    return title, desc, profile_header(profile, heading, lead) + f'<p class="subnav">{actions}</p></div>'
 
 
 def profile_header(profile, title, lead):
@@ -324,7 +368,7 @@ def restaurant_intro(profile, locations, profiles):
     body.append('<p>Statistics Canada publishes both counts in its Canadian Business Counts tables. ' + " · ".join(table_links) + '.</p>')
     body.append('<p>' + a("https://coolcode.ca/mainstreetcensus/records/industry-7225/", "Explore restaurant locations with employees by community")
                 + " · " + a("https://coolcode.ca/field-notes/counting-restaurant-locations-in-langley/", "How the two Langleys compare")
-                + " · " + a("#financial-profile", "Compare restaurant finances") + '</p></div>')
+                + " · " + a("#regional-margins", "Compare regional margins") + '</p></div>')
     return title, desc, "".join(body)
 
 
@@ -464,17 +508,12 @@ def build(root=ROOT):
             code = p["code"]
             nam = p["name"]
             count = p["areas"]["00"]["n"]
-            revenue = money(p["areas"]["00"]["mean"][0])
-            title = nam + " revenue, expenses and profit in Canada"
-            report_title = None
-            desc = f"Compare revenue, expenses and profit for {count:,} Canadian businesses in {nam} within ISED’s {meta['year']} $30,000 to $5 million cohort."
-            intro = f'<div class="hgroup"><p class="eyebrow">{a("../", "Industry profiles")} / NAICS {code}</p><h1>{escape(nam)} financial benchmarks</h1><p class="lead">The {meta["year"]} Canadian cohort included {count:,} businesses averaging {revenue} in annual revenue. Choose a region or compare your own results below.</p></div>'
             if code == "7225":
                 title, desc, intro = restaurant_intro(p, restaurant_counts, profiles)
                 report_title = "Restaurant revenue and profit by region"
-            elif code in config["financial_headlines"]:
-                title, desc, intro = financial_intro(p, meta, config["financial_headlines"][code])
-                report_title = "Financial benchmarks by region"
+            else:
+                title, desc, intro = financial_intro(p, meta, config["financial_headlines"].get(code))
+                report_title = "Financial benchmarks by region" if len(p["areas"]) > 1 else "Canadian financial benchmark"
             save(
                 "records/" + code + "/",
                 title,

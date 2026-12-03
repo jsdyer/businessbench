@@ -327,11 +327,24 @@ footer {
   margin: 1.4rem 0;
 }
 .region-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.5rem 1rem;
-  padding-left: 1.2rem;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
 }
+.region-list li {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr auto;
+  align-items: center;
+  gap: .55rem 1rem;
+  padding: .85rem 0;
+  border-top: 1px solid var(--line);
+}
+.region-list small {display:block}
+.region-list button {justify-self:start;min-height:44px}
+.margin-track {position:relative;height:.8rem;margin:.45rem 0;background:#e5e9df}
+.margin-track span {position:absolute;height:100%;background:#176254}
+.margin-track .loss {background:#984921}
+.margin-track::after {content:"";position:absolute;left:var(--zero);top:-3px;bottom:-3px;border-left:2px solid #172b27}
 .hgroup {
   margin: 0 0 1.5rem;
 }
@@ -376,7 +389,7 @@ footer {
   .frame {
     width: calc(100% - 1.6rem);
   }
-  .region-list {
+  .region-list li {
     grid-template-columns: 1fr;
   }
   .top nav a {

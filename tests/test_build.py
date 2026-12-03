@@ -11,7 +11,7 @@ from xml.etree import ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from chart import chart_data, location_chart, revenue_chart
-from build import BASE, build, margin, money, read_data
+from build import BASE, build, margin, money, read_data, regional_margins
 from collectors.ised import dataset, discover, number, urls_for
 
 
@@ -70,6 +70,34 @@ class PublishedBenchmarks(unittest.TestCase):
         self.assertNotIn("nan", static)
         self.assertIn("0 locations", location_chart(
             {"7225": [0, 5], "722511": [0, 1], "722512": [0, 4]}, "Test edition"))
+
+    def test_search_preview_and_regional_comparison_use_the_saved_cohort(self):
+        for code in ("44111", "54194", "8111", "722511"):
+            page = (self.site / f"records/{code}/index.html").read_text()
+            self.assertIn(f"(NAICS {code}) · Canadian profit margins", page.split("</title>")[0])
+            desc = page.split('name="description" content="')[1].split('"')[0]
+            self.assertIn(str(self.meta["year"]), desc)
+            self.assertIn("$30,000 to $5 million", desc)
+            row = self.rows[code]["areas"]["00"]
+            if "E" not in (row["q"][0], row["q"][2]) and margin(row) is not None:
+                self.assertIn(f"{margin(row):.1f}%", desc)
+            else:
+                self.assertNotIn("Net margin was", desc)
+            self.assertIn('href="#regional-margins"', page)
+            self.assertEqual(page.count('data-region="'), len(self.rows[code]["areas"]))
+
+    def test_margin_scale_handles_losses_missing_data_and_cautions(self):
+        def row(profit, grade="B"):
+            return dict(n=10, mean=[1000, None, profit], q=["A", None, grade])
+        chart = regional_margins(dict(name="Example", areas={
+            "00": row(300), "35": row(-100, "E"), "59": row(None)}), 2024)
+        self.assertIn("Margin <strong>-10.0%</strong>", chart)
+        self.assertIn('class="loss" style="left:0.0000%;width:25.0000%"', chart)
+        self.assertIn("Use with caution (grade E)", chart)
+        self.assertIn("Margin <strong>Unavailable</strong>", chart)
+        self.assertEqual(chart.count('class="margin-track"'), 2)
+        self.assertIn("0.0%", regional_margins(dict(name="Zero", areas={"00":row(0), "35":row(0)}), 2024))
+        self.assertIn("Canadian benchmark only", regional_margins(dict(name="One", areas={"00":row(0)}), 2024))
 
     def test_download_uses_source_units_and_suppression(self):
         with (self.site / "data/benchmarks.csv").open(newline="") as csv_file:

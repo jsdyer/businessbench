@@ -120,6 +120,14 @@ def main():
                 estimates = financial["areas"]["00"]
                 if estimates["mean"][2] is not None and "E" in (estimates["q"][0], estimates["q"][2]):
                     expect(static.locator("#revenue-chart [data-flow-caution]").last).to_be_visible()
+                page.goto(url + "records/44111/")
+                page.get_by_text("Compare regional margins", exact=True).click()
+                expect(page.locator("#regional-margins .region-list")).to_be_visible()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.get_by_role("button", name="View costs for Ontario").click()
+                expect(page.locator("#region")).to_have_value("35")
+                assert "?area=35#financial-profile" in page.url
+                expect(page.locator("[data-flow-region]")).to_have_text("Ontario")
                 page.goto(url + "records/44111/?area=35#revenue-chart")
                 expect(page.locator("[data-flow-region]")).to_have_text("Ontario")
                 ontario = financial["flow"]["35"]["values"][-1]
