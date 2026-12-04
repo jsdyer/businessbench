@@ -1,3 +1,11 @@
+// Accept familiar Canadian dollar amounts while rejecting ambiguous grouping.
+export function amount(input) {
+  const value = input.trim().replace(/^(?:CAD\s*)?\$?\s*/i, "");
+  if (!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:\.\d{0,2})?|\.\d{1,2})$/.test(value)) return NaN;
+  const dollars = Number(value.replace(/[,\s]/g, ""));
+  return dollars <= Number.MAX_SAFE_INTEGER / 100 ? dollars : NaN;
+}
+
 export function comparison(revenue, expenses, benchmark) {
   if (
     ![revenue, expenses].every(Number.isFinite) ||
@@ -19,13 +27,15 @@ export function comparison(revenue, expenses, benchmark) {
 }
 export function matching(items, query) {
   const terms = query.trim().toLowerCase().split(/\s+/);
+  const exact = query.trim().toLowerCase();
+  const score = row => row.code === exact ? 0 : row.aliases.includes(exact) ? 1 : 2;
   return items.filter(({ code, name, aliases }) =>
     terms.every((term) =>
       (code + " " + name + " " + aliases.join(" "))
         .toLowerCase()
         .includes(term),
     ),
-  );
+  ).sort((a,b) => score(a) - score(b));
 }
 export const money = (value) =>
   value === null

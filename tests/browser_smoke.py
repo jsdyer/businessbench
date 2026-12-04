@@ -53,6 +53,7 @@ def main():
                 )
                 page.screenshot(path=str(screenshots / "mobile.png"))
                 page.locator("#industry-find").fill("7225")
+                expect(page.locator("#industry-matches a").first).to_have_attribute("href","./records/7225/")
                 page.locator("#industry-matches").get_by_role(
                     "link",
                     name="Full-service restaurants and limited-service eating places · 7225",
@@ -80,6 +81,9 @@ def main():
                 page.locator("#expenses").fill("84000")
                 page.get_by_role("button", name="Compare my margin").click()
                 expect(page.locator("#answer")).to_contain_text("Your margin is 30.0%.")
+                page.locator("#expenses").fill("")
+                expect(page.locator("#answer")).to_be_empty()
+                page.locator("#revenue").fill("$120,000.00")
                 page.locator("#expenses").fill("130000")
                 expect(page.locator("#answer")).to_contain_text("Your margin is -8.3%.")
                 assert "130000" not in benchmark.text_content() and "130,000" not in benchmark.text_content()

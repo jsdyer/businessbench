@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { comparison, matching, money, pct } from "../web/model.mjs";
+import { amount, comparison, matching, money, pct } from "../web/model.mjs";
 
 test("personal margin compares with the ratio of peer means", () => {
   const peer = { mean: [100000, 79000, 20000] };
@@ -42,4 +42,18 @@ test("finds complete and equivalent industry codes or multiple search terms", ()
   for (const query of ["541920", "SERVICES photo"])
     assert.deepEqual(matching(firms, query), [firms[0]]);
   assert.deepEqual(matching(firms, "unlisted"), []);
+});
+
+test("an exact industry code beats a longer prefix match", () => {
+  const rows = ["722511","722512","7225"].map(code => ({code,name:"Restaurants",aliases:[]}));
+  assert.equal(matching(rows,"7225")[0].code,"7225");
+  assert.equal(rows[0].code,"722511");
+});
+test("accepts pasted dollar amounts and rejects ambiguous or malformed values", () => {
+  for (const input of ["$120,000.50"," CAD $120 000.50 ","120000.5","120\u202f000.50"])
+    assert.equal(amount(input),120000.5);
+  assert.equal(amount(".75"),0.75);
+  assert.equal(amount("0"),0);
+  for (const input of ["", "1,23","1,200,00","2.999","1e4","1 23","-4","$","Infinity"])
+    assert.ok(Number.isNaN(amount(input)),input);
 });

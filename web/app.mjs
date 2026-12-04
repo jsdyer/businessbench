@@ -1,4 +1,4 @@
-import { comparison, matching, money, pct } from "./model.mjs";
+import { amount, comparison, matching, money, pct } from "./model.mjs";
 const $ = (selector) => document.querySelector(selector);
 const root = document.body.dataset.root;
 const finder = $("#industry-find");
@@ -37,6 +37,7 @@ if (finder) {
       }
     } catch {
       pending = null;
+      if (request !== sequence) return;
       status.textContent =
         "Open all industry profiles below to browse the saved edition.";
     }
@@ -63,19 +64,20 @@ if (dataNode) {
   const url = new URL(location.href);
   if (Object.hasOwn(areas, url.searchParams.get("area")))
     region.value = url.searchParams.get("area");
+  let comparing = false;
   function recalculate() {
     if (!form.checkValidity()) {
       $("#answer").textContent = "";
       return;
     }
     const result = comparison(
-      $("#revenue").valueAsNumber,
-      $("#expenses").valueAsNumber,
+      amount($("#revenue").value),
+      amount($("#expenses").value),
       areas[region.value],
     );
     if (!result) {
       $("#answer").textContent =
-        "Enter positive revenue and non-negative expenses.";
+        "Enter positive revenue and expenses of zero or more. Try $120,000.50 or 120000.50.";
       return;
     }
     const delta = result.diff;
@@ -83,7 +85,7 @@ if (dataNode) {
       delta === null
         ? "The benchmark margin is unavailable."
         : Math.abs(delta) < 0.05
-          ? "This matches the benchmark to one decimal place."
+          ? "This is within 0.05 percentage points of the benchmark."
           : Math.abs(delta).toFixed(1) +
             " percentage points " +
             (delta > 0 ? "above" : "below") +
@@ -95,6 +97,8 @@ if (dataNode) {
       pct(result.margin) +
       ". " +
       message +
+      (delta !== null && [areas[region.value].q[0], areas[region.value].q[2]].includes("E")
+        ? " Use caution. A benchmark figure has quality grade E." : "") +
       (result.outside
         ? " Your revenue falls outside this publication’s $30,000 to $5 million range."
         : "");
@@ -164,7 +168,7 @@ if (dataNode) {
     if (region.value !== "00") record.searchParams.set("area", region.value);
     link.textContent = record.href;
     citation.querySelector('[role="status"]').textContent = "";
-    if ($("#answer").textContent) recalculate();
+    if (comparing) recalculate();
   }
   region.addEventListener("change", () => {
     const next = new URL(location.href);
@@ -193,10 +197,11 @@ if (dataNode) {
   });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
+    comparing = true;
     recalculate();
   });
   form.addEventListener("input", () => {
-    if ($("#answer").textContent) recalculate();
+    if (comparing) recalculate();
   });
   window.addEventListener("pageshow", update);
   update();

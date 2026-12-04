@@ -227,8 +227,8 @@ def report(p, meta, featured=False, heading_text=None):
 <p class="line">Net profit as a share of revenue: <strong id="margin">{pct(margin(ca))}</strong>. This benchmark divides the published average profit by average revenue. Rent is already included in operating expenses.</p>
 <details><summary>What the quality grades mean</summary><p>{QUALITY}</p></details></div>
 <form class="compare interactive" id="compare"><h3>Compare your business</h3><p>Enter your own annual figures in Canadian dollars. They stay in this browser tab.</p>
-<label for="revenue">Your annual revenue ($)</label><input id="revenue" type="number" min="0.01" step="any" inputmode="decimal" required placeholder="e.g. 120000">
-<label for="expenses">Your total annual expenses ($)</label><input id="expenses" type="number" min="0" step="any" inputmode="decimal" required placeholder="e.g. 84000">
+<label for="revenue">Your annual revenue ($)</label><input id="revenue" type="text" autocomplete="off" inputmode="decimal" required maxlength="40" placeholder="e.g. $120,000.00">
+<label for="expenses">Your total annual expenses ($)</label><input id="expenses" type="text" autocomplete="off" inputmode="decimal" required maxlength="40" placeholder="e.g. $84,000.00">
 <button type="submit">Compare my margin</button><output id="answer" aria-live="polite"></output></form></div>
 <noscript><p>JavaScript enables the private calculator and region selector. The national figures and regional summary below are available to read.</p></noscript>
 <details><summary>Average revenue within each revenue quartile</summary><p>ISED groups businesses by revenue into four equal-sized groups. Values shown are the average within each group.</p><table><thead><tr><th>Revenue group</th><th>Mean CAD</th></tr></thead><tbody>{quartiles}</tbody></table></details>
