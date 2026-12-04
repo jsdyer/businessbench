@@ -46,15 +46,43 @@ if (finder) {
 const filter = $("#directory-filter");
 if (filter) {
   const rows = [...document.querySelectorAll("[data-search]")];
-  filter.addEventListener("input", () => {
-    let count = 0;
-    const terms = filter.value.toLowerCase().trim().split(/\s+/);
+  const list = $(".directory");
+  let pinned;
+  function showMatches() {
+    const query = filter.value.toLowerCase().trim();
+    const terms = query.split(/\s+/);
+    let count = 0, exact;
     for (const row of rows) {
       row.hidden = !terms.every((term) => row.dataset.search.includes(term));
-      if (!row.hidden) count++;
+      if (!row.hidden) {
+        count++;
+        if (/^\d+$/.test(query) && row.dataset.search.split(" ").includes(query)) exact = row;
+      }
     }
-    $("#directory-count").textContent = count.toLocaleString() + " profiles";
+    // Keep a matching NAICS code above broader text matches. Restore the
+    // original reading order when the filter changes or is cleared.
+    if (exact !== pinned) {
+      if (pinned) list.append(...rows);
+      if (exact) list.prepend(exact);
+      pinned = exact;
+    }
+    $("#directory-count").textContent = count
+      ? count.toLocaleString() + (count === 1 ? " profile" : " profiles")
+      : "0 profiles. Try a shorter name or another NAICS code.";
+  }
+  function readSearch() {
+    filter.value = new URLSearchParams(location.hash.slice(1)).get("q") || "";
+    showMatches();
+  }
+  filter.addEventListener("input", () => {
+    showMatches();
+    const q = filter.value.trim();
+    const url = new URL(location.href);
+    url.hash = q ? new URLSearchParams({q}).toString() : "";
+    history.replaceState(null, "", url);
   });
+  window.addEventListener("hashchange", readSearch);
+  readSearch();
 }
 const dataNode = $("#profile-data");
 if (dataNode) {

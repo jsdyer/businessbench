@@ -100,13 +100,23 @@ def main():
                 assert page.evaluate(
                     "document.documentElement.scrollWidth <= innerWidth"
                 )
-                page.goto(url + "records/")
+                page.goto(url + "records/#q=7225")
+                expect(page.locator("#directory-filter")).to_have_value("7225")
+                expect(page.locator("[data-search]:visible a").first).to_have_attribute("href", "./7225/")
                 page.locator("#directory-filter").fill("541920")
+                page.reload()
+                expect(page.locator("#directory-filter")).to_have_value("541920")
                 expect(page.locator("[data-search]:visible").first).to_contain_text(
                     "Photographic services"
                 )
                 page.locator("#directory-filter").fill("nonexistentind")
-                expect(page.locator("#directory-count")).to_have_text("0 profiles")
+                expect(page.locator("#directory-count")).to_contain_text("0 profiles")
+                page.locator("#directory-filter").fill("")
+                assert page.url == url + "records/"
+                expect(page.locator("[data-search]:visible")).to_have_count(page.locator("[data-search]").count())
+                page.goto(url + "records/#q=photographic+services")
+                expect(page.locator("#directory-filter")).to_have_value("photographic services")
+                expect(page.locator("[data-search]:visible").first).to_contain_text("Photographic services")
                 static = browser.new_page(
                     java_script_enabled=False, viewport={"width": 390, "height": 844}
                 )
