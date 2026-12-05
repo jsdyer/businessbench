@@ -1,19 +1,19 @@
 :root {
   color-scheme: light;
-  --ink: #18332b;
-  --green: #154639;
-  --teal: #08634e;
-  --cream: #f6f3e9;
-  --line: #b9c5ae;
-  --pale: #e6ebdb;
-  --white: #fffcf4;
+  --ink: #152940;
+  --navy: #132844;
+  --link: #124f85;
+  --paper: #f9e7dc;
+  --line: #b4bfca;
+  --pale: #e6eff7;
+  --white: #fffdf9;
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: var(--cream);
+  background: var(--paper);
   color: var(--ink);
   font:
     1rem/1.55 "Source Sans 3",
@@ -25,7 +25,7 @@ body {
   margin: auto;
 }
 header {
-  background: var(--green);
+  background: var(--navy);
   color: white;
 }
 .top,
@@ -53,13 +53,9 @@ footer .frame {
   align-items: center;
 }
 .stamp {
-  display: inline-grid;
-  width: 1.65rem;
-  height: 1.65rem;
-  place-items: center;
-  border: 1px solid #ece4b0;
-  color: #f7e1a0;
-  font-size: 1.08rem;
+  width: 2.8rem;
+  height: 2.8rem;
+  background: url("./bench.svg?v=2") center/contain no-repeat;
 }
 .top nav a {
   font-size: 0.94rem;
@@ -74,7 +70,7 @@ footer .frame {
   z-index: 3;
 }
 a {
-  color: var(--teal);
+  color: var(--link);
   text-underline-offset: 0.18em;
 }
 a:focus-visible,
@@ -82,7 +78,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #bb671e;
+  outline: 3px solid #ae3c13;
   outline-offset: 3px;
 }
 h1,
@@ -100,7 +96,7 @@ h3 {
   overflow-wrap: anywhere;
 }
 h1 {
-  font-size: clamp(2.35rem, 6vw, 4.6rem);
+  font-size: clamp(2.25rem, 5vw, 3.9rem);
   letter-spacing: -0.045em;
   max-width: 20ch;
 }
@@ -112,7 +108,7 @@ h3 {
   font-size: 1.35rem;
 }
 main {
-  padding: 2.7rem 0 3rem;
+  padding: 1.6rem 0 3rem;
 }
 .eyebrow,
 .caption {
@@ -120,7 +116,7 @@ main {
   font-weight: 700;
 }
 .eyebrow {
-  color: #42634b;
+  color: #7d3f2e;
   letter-spacing: 0.035em;
 }
 .lead {
@@ -131,14 +127,14 @@ main {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   gap: 2rem;
-  align-items: end;
-  margin-bottom: 2rem;
+  align-items: center;
+  margin-bottom: 1.3rem;
 }
 .examples {
   font-size: 0.93rem;
 }
 .find {
-  border-left: 4px solid #c9ad54;
+  border-left: 4px solid #de7043;
   padding: 1rem 1.2rem;
   background: var(--pale);
 }
@@ -156,7 +152,7 @@ button {
 }
 input,
 select {
-  border: 1px solid #819683;
+  border: 1px solid #708093;
   border-radius: 3px;
   background: #fff;
   color: var(--ink);
@@ -167,13 +163,13 @@ button {
   border: 0;
   padding: 0.65rem 0.95rem;
   border-radius: 3px;
-  background: var(--green);
+  background: var(--navy);
   color: white;
   cursor: pointer;
   font-weight: 650;
 }
 button:hover {
-  background: #08634e;
+  background: #124f85;
 }
 .find input {
   margin-bottom: 0.3rem;
@@ -189,7 +185,7 @@ button:hover {
 .report {
   border: 1px solid var(--line);
   background: var(--white);
-  padding: clamp(0.95rem, 3vw, 2.4rem);
+  padding: clamp(0.95rem, 2.3vw, 1.8rem);
 }
 .report-top,
 .kpis,
@@ -204,10 +200,10 @@ button:hover {
 .report-top p,
 .muted,
 .notes {
-  color: #41564b;
+  color: #41556c;
 }
 .kpis {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
@@ -234,7 +230,7 @@ button:hover {
 }
 .compare {
   padding: 1.2rem;
-  background: #f1efde;
+  background: #fce9dc;
   border-radius: 3px;
 }
 .compare label {
@@ -317,7 +313,7 @@ footer {
 }
 .directory small {
   display: block;
-  color: #48624d;
+  color: #41556c;
 }
 .directory {
   padding: 0;
@@ -341,10 +337,10 @@ footer {
 }
 .region-list small {display:block}
 .region-list button {justify-self:start;min-height:44px}
-.margin-track {position:relative;height:.8rem;margin:.45rem 0;background:#e5e9df}
-.margin-track span {position:absolute;height:100%;background:#176254}
-.margin-track .loss {background:#984921}
-.margin-track::after {content:"";position:absolute;left:var(--zero);top:-3px;bottom:-3px;border-left:2px solid #172b27}
+.margin-track {position:relative;height:.8rem;margin:.45rem 0;background:#d0dbe4}
+.margin-track span {position:absolute;height:100%;background:#185c96}
+.margin-track .loss {background:#a23822}
+.margin-track::after {content:"";position:absolute;left:var(--zero);top:-3px;bottom:-3px;border-left:2px solid #111b27}
 .hgroup {
   margin: 0 0 1.5rem;
 }
@@ -394,27 +390,15 @@ footer {
   }
   .top nav a {
     font-size: 0.85rem;
+    padding-block: .3rem;
   }
 }
 @media (max-width: 365px) {
   .brand {
     font-size: 1.13rem;
   }
-  .stamp {
-    display: none;
-  }
-  .kpis {
-    grid-template-columns: 1fr;
-  }
-  .kpi {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.35rem 0.6rem;
-  }
-  .kpi strong {
-    font-size: 1.3rem;
-  }
+
+
   .region-table {
     font-size: 0.85rem;
   }
@@ -449,7 +433,7 @@ footer {
 .citation [data-citation-text] { max-width: 76ch; margin: .5rem 0; overflow-wrap: anywhere; user-select: all; }
 
 .flow, .location-chart {
-  background: #183d34;
+  background: #132844;
   color: #fff9e6;
   border-radius: .65rem;
   margin: 1.2rem 0;
@@ -457,26 +441,26 @@ footer {
   font-variant-numeric: tabular-nums;
 }
 .flow figcaption, .location-chart figcaption {margin-bottom: 1.1rem}
-.flow figcaption p, .location-chart figcaption p {color: #d1dfc8; margin: 0 0 .2rem}
+.flow figcaption p, .location-chart figcaption p {color: #c9d9ed; margin: 0 0 .2rem}
 .flow h3, .location-chart h2 {font-size: clamp(1.6rem,4vw,2.25rem); max-width: 31ch}
 .flow-axis, .flow-read, .flow-details {display: flex; justify-content: space-between; gap: .55rem; align-items: baseline}
 .flow-axis, .flow-details, .flow-key, .flow-note, .location-chart li p {font-size: .92rem}
-.flow-axis {color: #d1dfc8; border-bottom: 1px solid #74938a; padding-bottom: .2rem}
+.flow-axis {color: #c9d9ed; border-bottom: 1px solid #7488a4; padding-bottom: .2rem}
 .flow-rows, .location-chart ul {list-style: none; margin: .7rem 0; padding: 0}
 .flow-row + .flow-row {margin-top: .7rem}
 .flow-read strong {font-size: 1.16rem; text-align: right}
 .flow-track, .location-track {position: relative; height: .95rem; margin: .2rem 0;
-  background: repeating-linear-gradient(90deg,#2e5047 0 calc(10% - 1px),#567469 calc(10% - 1px) 10%);}
+  background: repeating-linear-gradient(90deg,#273f5d 0 calc(10% - 1px),#59718e calc(10% - 1px) 10%);}
 .flow-track::after {content:""; position:absolute; left:var(--zero); height:100%; width:1px; background:#e6e8ce}
 .flow-bar {position:absolute; height:100%; background:#e8bb73}
-.flow-row:nth-child(2) .flow-bar {background:repeating-linear-gradient(55deg,#c2cfa3 0 5px,#a7bf89 5px 7px)}
+.flow-row:nth-child(2) .flow-bar {background:repeating-linear-gradient(55deg,#9ecdf7 0 5px,#70acdc 5px 7px)}
 .flow-row:nth-child(3) .flow-bar {background:#62cab2}
-.flow-reference {position:absolute; top:-3px; bottom:-3px; width:3px; background:white; box-shadow:0 0 0 1px #183d34; transform:translateX(-50%)}
+.flow-reference {position:absolute; top:-3px; bottom:-3px; width:3px; background:white; box-shadow:0 0 0 1px #132844; transform:translateX(-50%)}
 .flow-details {flex-wrap:wrap;color:#ebf2df}
 .flow-details small {font-size:inherit;color:#ffdfac}
 .flow-key {display:flex;align-items:center;gap:.5rem}
 .flow-key i {display:inline-block;height:1em;border-left:3px solid white}
-.flow-note, .location-chart>p {max-width:78ch;color:#d4e2d5; margin:.8rem 0 0}
+.flow-note, .location-chart>p {max-width:78ch;color:#d1deed; margin:.8rem 0 0}
 .location-chart {max-width:48rem}
 .location-chart li + li {margin-top:1rem}
 .location-track {display:flex; height:1.5rem}
@@ -487,3 +471,62 @@ footer {
 .location-chart li p b:last-child {color:#a7f1d7}
 
 .flow-scope a {color: #fff3c3; margin-left: .4rem; text-underline-offset: .2em}
+
+/* Keep the edition, geography and calculator together like a financial statement. */
+header { border-bottom: 4px solid #ec9862 }
+.top { padding-block: .6rem }
+.top a:focus-visible,.flow a:focus-visible { outline-color: #ffce87 }
+.brand { font-size: 1.65rem; letter-spacing: -.03em }
+.eyebrow { text-transform: uppercase; letter-spacing: .09em; font-size: .76rem }
+.find { background: var(--white); border-top: 3px solid var(--navy); border-left: 0; box-shadow: 0 4px 0 #dbc6b9 }
+.find label { font: bold 1.45rem Georgia,serif; margin-bottom: .65rem }
+.pick-list a { display: inline-block; padding: .25rem 0 }
+.report { border: 0; border-top: 5px double var(--navy) }
+.report-top { align-items: center }
+.report-top h2 { margin-bottom: .3rem }
+.report-top .eyebrow { color:#7d3f2e }
+.kpis { margin-bottom: .6rem; border-color: var(--navy); background: transparent; font-variant-numeric: tabular-nums }
+.kpi { border-left: 1px solid var(--line); overflow-wrap: anywhere }
+.kpi:first-child { border: 0 }
+#margin-warning { font-weight:650; color:#742a11 }
+.kpi:nth-child(3) { background: #ffdfc5 }
+.kpi strong { font: 650 clamp(1.3rem, 2.6vw, 2.1rem)/1.4 system-ui,sans-serif }
+.kpi span { font-weight: 600; font-size:.93rem }
+.report-links { display:flex; flex-wrap:wrap; gap:.35rem 1.2rem }
+.report-links a { padding:.2rem 0 }
+.columns { margin: .8rem 0 1.2rem; gap: 1rem }
+.columns .flow { margin: 0; border-radius: 0; height:100% }
+
+.compare { border-top: 4px solid #d56232; border-radius: 0; padding:clamp(.9rem,2vw,1.5rem); overflow-wrap:anywhere }
+.compare h3,#annual-figures h3 { font-size:1.7rem }
+.compare:focus-visible { outline:3px solid #124f85; outline-offset:2px }
+#margin-bars { font-variant-numeric:tabular-nums; margin-top:1rem }
+.margin-label { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; flex-wrap:wrap }
+.margin-label strong { font-size:1.15rem }
+#margin-bars .margin-track { margin-bottom:1rem }
+#annual-figures { max-width: 46rem; margin:1.5rem 0; scroll-margin:1rem }
+#annual-figures td:last-child,#annual-figures th:last-child { text-align:right }
+#annual-figures th:nth-child(2) { text-align:right }
+.directory { gap:.4rem 1.5rem }
+.directory li { border-color:#baa79c }
+@media(max-width: 780px) {
+  .kpis { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .kpi:nth-child(3) { border-left:0 }
+  .kpi:nth-child(n+3) { border-top:1px solid var(--line) }
+  .report-top select { width:100% }
+}
+@media(max-width: 690px) {
+  .top { gap:.4rem }
+  .top nav { gap:.45rem 1rem }
+  .hero .lead { font-size:1rem }
+  .report-links { font-size:.92rem }
+  .columns .flow { padding:1rem }
+  .region-list button { justify-self:stretch }
+  .kpi span { font-size:.82rem }
+  #annual-figures td.amount { white-space:normal; overflow-wrap:anywhere }
+}
+@media print {
+  .kpis,.flow,.margin-track { print-color-adjust:exact }
+  .columns { grid-template-columns:1fr }
+  .report { padding:0 }
+}

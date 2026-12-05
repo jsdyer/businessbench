@@ -47,3 +47,17 @@ export const money = (value) =>
       }).format(value);
 export const pct = (value) =>
   value === null ? "Unavailable" : value.toFixed(1) + "%";
+
+// Both bars use one zero line, including when either or both margins are negative.
+export function marginScale(personal, peer) {
+  const low = Math.min(0, personal, peer ?? 0);
+  const high = Math.max(0, personal, peer ?? 0);
+  const span = high - low || 1;
+  return {
+    zero: -low * 100 / span || 0,
+    bars: [personal, peer].map(value => value === null ? null : ({
+      start: (Math.min(value, 0) - low) * 100 / span,
+      width: Math.abs(value) * 100 / span,
+    })),
+  };
+}

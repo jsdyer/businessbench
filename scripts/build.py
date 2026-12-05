@@ -219,17 +219,20 @@ def report(p, meta, featured=False, heading_text=None):
     )
     return f"""<section class="report" id="financial-profile"><div class="report-top"><div><p class="eyebrow">{heading} · {year} · NAICS {p["code"]}</p>
 <h2>{escape(heading_text or p["name"])}</h2><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
-<div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong></div><div class="kpi"><span>Businesses profitable</span><strong id="profit-share">{pct(ca["profitable"])}</strong></div></div>
+<div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong></div><div class="kpi"><span>Net profit margin</span><strong id="headline-margin">{pct(margin(ca))}</strong><small id="margin-warning"{'' if margin(ca) is not None and 'E' in (ca['q'][0], ca['q'][2]) else ' hidden'}>Use with caution · grade E</small></div><div class="kpi"><span>Businesses profitable</span><strong id="profit-share">{pct(ca["profitable"])}</strong></div></div>
+<div class="report-links"><a class="interactive" href="#compare">Compare my margin</a><a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
+<div class="columns">
 {revenue_chart(p, year, observations)}
-{financial_citation(p, meta)}
-<p>Businesses in this profile reported <strong>$30,000 to $5 million</strong> in annual revenue.{alias}</p>
-<div class="columns"><div><h3>What did businesses report?</h3><table><thead><tr><th scope="col">Annual item</th><th scope="col">Mean CAD</th><th scope="col">Quality</th></tr></thead><tbody>{table_rows}</tbody></table>
-<p class="line">Net profit as a share of revenue: <strong id="margin">{pct(margin(ca))}</strong>. This benchmark divides the published average profit by average revenue. Rent is already included in operating expenses.</p>
-<details><summary>What the quality grades mean</summary><p>{QUALITY}</p></details></div>
-<form class="compare interactive" id="compare"><h3>Compare your business</h3><p>Enter your own annual figures in Canadian dollars. They stay in this browser tab.</p>
+<form class="compare interactive" id="compare" tabindex="-1"><p class="eyebrow">Private calculator</p><h3>Compare your margin</h3><p>Enter your own annual figures in Canadian dollars. They stay in this browser tab.</p>
 <label for="revenue">Your annual revenue ($)</label><input id="revenue" type="text" autocomplete="off" inputmode="decimal" required maxlength="40" placeholder="e.g. $120,000.00">
 <label for="expenses">Your total annual expenses ($)</label><input id="expenses" type="text" autocomplete="off" inputmode="decimal" required maxlength="40" placeholder="e.g. $84,000.00">
-<button type="submit">Compare my margin</button><output id="answer" aria-live="polite"></output></form></div>
+<button type="submit">Compare my margin</button><output id="answer" aria-live="polite"></output><div id="margin-bars" hidden></div></form>
+</div>
+{financial_citation(p, meta)}
+<p>Businesses in this profile reported <strong>$30,000 to $5 million</strong> in annual revenue.{alias}</p>
+<div id="annual-figures"><h3>What did businesses report?</h3><table><thead><tr><th scope="col">Annual item</th><th scope="col">Mean CAD</th><th scope="col">Quality</th></tr></thead><tbody>{table_rows}</tbody></table>
+<p class="line">Net profit as a share of revenue: <strong id="margin">{pct(margin(ca))}</strong>. This benchmark divides the published average profit by average revenue. Rent is already included in operating expenses.</p>
+<details><summary>What the quality grades mean</summary><p>{QUALITY}</p></details></div>
 <noscript><p>JavaScript enables the private calculator and region selector. The national figures and regional summary below are available to read.</p></noscript>
 <details><summary>Average revenue within each revenue quartile</summary><p>ISED groups businesses by revenue into four equal-sized groups. Values shown are the average within each group.</p><table><thead><tr><th>Revenue group</th><th>Mean CAD</th></tr></thead><tbody>{quartiles}</tbody></table></details>
 {regional_margins(p, year)}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { amount, comparison, matching, money, pct } from "../web/model.mjs";
+import { amount, comparison, marginScale, matching, money, pct } from "../web/model.mjs";
 
 test("personal margin compares with the ratio of peer means", () => {
   const peer = { mean: [100000, 79000, 20000] };
@@ -56,4 +56,12 @@ test("accepts pasted dollar amounts and rejects ambiguous or malformed values", 
   assert.equal(amount("0"),0);
   for (const input of ["", "1,23","1,200,00","2.999","1e4","1 23","-4","$","Infinity"])
     assert.ok(Number.isNaN(amount(input)),input);
+});
+
+test("margin chart shares zero, labels losses and omits missing benchmarks", () => {
+  assert.deepEqual(marginScale(-10, 30), {
+    zero:25, bars:[{start:0,width:25},{start:25,width:75}],
+  });
+  assert.deepEqual(marginScale(0, null), {zero:0,bars:[{start:0,width:0},null]});
+  assert.equal(marginScale(-10, -20).zero,100);
 });

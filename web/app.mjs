@@ -1,4 +1,4 @@
-import { amount, comparison, matching, money, pct } from "./model.mjs";
+import { amount, comparison, marginScale, matching, money, pct } from "./model.mjs";
 const $ = (selector) => document.querySelector(selector);
 const root = document.body.dataset.root;
 const finder = $("#industry-find");
@@ -93,7 +93,39 @@ if (dataNode) {
   if (Object.hasOwn(areas, url.searchParams.get("area")))
     region.value = url.searchParams.get("area");
   let comparing = false;
+  function peerMargin(row) {
+    return row.mean[2] === null || !row.mean[0] ? null : 100 * row.mean[2] / row.mean[0];
+  }
+  function drawMargins(personal, peer) {
+    const panel = $("#margin-bars");
+    const scale = marginScale(personal, peer);
+    panel.style.setProperty("--zero", scale.zero + "%");
+    for (const [i, label] of ["Your margin", geos[region.value] + " benchmark"].entries()) {
+      const value = i === 0 ? personal : peer;
+      const text = document.createElement("div");
+      text.className = "margin-label";
+      const figure = document.createElement("strong");
+      figure.textContent = pct(value);
+      text.append(label, figure);
+      panel.append(text);
+      if (value === null) continue;
+      const track = document.createElement("div"), bar = document.createElement("span");
+      track.className = "margin-track";
+      track.setAttribute("aria-hidden", "true");
+      bar.style.left = scale.bars[i].start + "%";
+      bar.style.width = scale.bars[i].width + "%";
+      if (value < 0) bar.className = "loss";
+      track.append(bar);
+      panel.append(track);
+    }
+    const note = document.createElement("small");
+    note.textContent = "The line marks zero. The benchmark divides mean net profit by mean revenue.";
+    panel.append(note);
+    panel.hidden = false;
+  }
   function recalculate() {
+    $("#margin-bars").hidden = true;
+    $("#margin-bars").replaceChildren();
     if (!form.checkValidity()) {
       $("#answer").textContent = "";
       return;
@@ -108,6 +140,7 @@ if (dataNode) {
         "Enter positive revenue and expenses of zero or more. Try $120,000.50 or 120000.50.";
       return;
     }
+    drawMargins(result.margin, peerMargin(areas[region.value]));
     const delta = result.diff;
     const message =
       delta === null
@@ -175,11 +208,9 @@ if (dataNode) {
     for (const item of document.querySelectorAll("[data-quality]"))
       item.textContent = row.q[Number(item.dataset.quality)] || "—";
     $("#profit-share").textContent = pct(row.profitable);
-    $("#margin").textContent = pct(
-      row.mean[2] === null || !row.mean[0]
-        ? null
-        : (100 * row.mean[2]) / row.mean[0],
-    );
+    const peer = peerMargin(row);
+    $("#headline-margin").textContent = $("#margin").textContent = pct(peer);
+    $("#margin-warning").hidden = peer === null || ![row.q[0],row.q[2]].includes("E");
     for (const [i, item] of [
       ...document.querySelectorAll("[data-quartile]"),
     ].entries())

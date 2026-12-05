@@ -22,6 +22,14 @@ class PublishedBenchmarks(unittest.TestCase):
         build(ROOT)
         cls.site = ROOT / "dist"
 
+    def test_every_page_uses_the_project_mark(self):
+        mark = self.site / "bench.svg"
+        self.assertTrue(mark.is_file())
+        for path in self.site.rglob("*.html"):
+            icon = re.search(r'<link rel="icon" href="([^"?]+)', path.read_text())
+            self.assertIsNotNone(icon, path)
+            self.assertEqual((path.parent / icon[1]).resolve(), mark)
+
     def test_dataset_describes_the_financial_cohort_and_download(self):
         page = (self.site / "index.html").read_text()
         graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page).group(1))["@graph"]
