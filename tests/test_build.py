@@ -32,6 +32,8 @@ class PublishedBenchmarks(unittest.TestCase):
 
     def test_dataset_describes_the_financial_cohort_and_download(self):
         page = (self.site / "index.html").read_text()
+        self.assertIn('./records/5415/?area=12#financial-profile', page)
+        self.assertIn('./records/722511/?area=00#financial-profile', page)
         graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page).group(1))["@graph"]
         item, = (node for node in graph if node["@type"] == "Dataset")
         self.assertIn(str(self.meta["year"]), item["description"])

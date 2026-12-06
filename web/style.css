@@ -589,3 +589,13 @@ header { border-bottom: 4px solid #ec9862 }
  .rent-controls {display:flex;flex-direction:column}
  .rent-adjust {order:-1}
 }
+
+
+.highlights {margin-block:1.3rem;scroll-margin-top:1rem}
+.highlights h2 {font-size:1.25rem;margin:0 0 .4rem;letter-spacing:normal}
+.highlights p {margin:.35rem 0;font-size:.95rem}
+.highlight-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.7rem;margin:.7rem 0}
+.highlight-grid a {display:block;padding:.8rem .95rem;background:var(--card-wash,#edf4fb);color:var(--card-ink,#152c42);border-inline-start:4px solid var(--card-edge,#286598);text-decoration:none;font-size:1rem;line-height:1.45;overflow-wrap:anywhere}
+.highlight-grid a strong {display:block;margin-bottom:.3rem;text-decoration:underline;text-underline-offset:.17em;font-size:1.05rem}
+.highlight-grid a:is(:hover,:focus-visible) {outline:2px solid var(--card-edge,#286598);outline-offset:1px}
+.hero .highlight-jump{font-weight:650;grid-column:1/-1;color:inherit;margin-top:-.3rem}

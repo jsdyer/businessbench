@@ -94,6 +94,42 @@ def read_data(root):
     return profiles, meta
 
 
+def highlights(profiles, year):
+    cards = []
+    for code, area, title in (
+        ("722511", "00", "Full-service restaurants"),
+        ("4571", "00", "Gas stations"),
+        ("5415", "12", "Computer systems design in Nova Scotia"),
+    ):
+        row = profiles.get(code, {}).get("areas", {}).get(area)
+        if not row or margin(row) is None:
+            continue
+        revenue, _, profit, *_ = row["mean"]
+        result = "loss" if profit < 0 else "profit"
+        if area == "12":
+            if row["profitable"] is None:
+                continue
+            text = (f'{pct(row["profitable"])} of {row["n"]:,} businesses made a profit. '
+                    f'The average across all of them was a {money(abs(profit))} {result}.')
+        else:
+            text = (f'Average revenue was {money(revenue)}. That works out to '
+                    f'${abs(margin(row)):.2f} in net {result} per $100 of revenue.')
+            if code == "722511" and row["mean"][5] is not None:
+                text += f' Average rent was {money(row["mean"][5])}.'
+        if "E" in [row["q"][i] for i in ([0, 2, 5] if code == "722511" else [0, 2])]:
+            text += " Use caution with the grade E estimate."
+        href = f'./records/{code}/?area={area}#financial-profile'
+        cards.append(f'<a href="{href}"><strong>{title} →</strong>{text}</a>')
+    if not cards:
+        return ""
+    return (f'<section id="highlights" class="highlights"><h2>What does $100 in sales leave over?</h2>'
+            f'<p>{year} · Canada unless a province is named. These businesses earned $30,000 to $5 million '
+            f'in annual revenue. The margin divides average net profit by average revenue.</p>'
+            f'<div class="highlight-grid">{"".join(cards)}</div>'
+            '<p>A majority can earn a profit while the average is negative. Each business counts once in the '
+            'percentage, but a large loss can outweigh several small profits. Open a profile for grades and regional comparisons.</p></section>')
+
+
 def finder(prefix):
     return (
         f'<div class="find"><div class="interactive"><label for="industry-find">Find your industry</label><input id="industry-find" type="search" '
@@ -451,10 +487,12 @@ def build(root=ROOT):
         save('rent-and-profit/', rent.TITLE, rent.DESCRIPTION,
              rent.page(profiles, meta, read(root / 'config/rent-examples.json')))
         selected = profiles[feature]
+        picks = highlights(profiles, meta["year"])
         hero = (
             '<div class="hero"><div><p class="eyebrow">Canadian small-business benchmarks</p><h1>How does your business compare?</h1>'
             '<p class="lead">Pick an industry to compare revenue, expenses and profit margin with businesses in your region.</p></div>'
             + finder("./")
+            + ('<a class="highlight-jump" href="#highlights">Explore industry highlights ↓</a>' if picks else "")
             + "</div>"
         )
         save(
@@ -469,6 +507,7 @@ def build(root=ROOT):
                 f"Open the {selected['name'].lower()} profile",
             )
             + "</p>"
+            + picks
             + browse(selected, "./", profiles, examples)
             + sources(meta, selected, "./"),
         )
