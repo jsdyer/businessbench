@@ -39,7 +39,18 @@ def main():
                 page = browser.new_page(viewport={"width": 1280, "height": 900})
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
+                # Model the production header script, which adds a larger notice
+                # on the home page than on a selected industry page.
+                page.add_init_script("""document.addEventListener('DOMContentLoaded', () => {
+                    const heading = document.querySelector('.hero h1, .report-top h1');
+                    if (!heading) return;
+                    const notice = document.createElement('cc-notice');
+                    notice.style.display = 'block';
+                    notice.style.height = heading.closest('.hero') ? '110px' : '35px';
+                    heading.nextElementSibling.after(notice);
+                }, {once:true})""")
                 page.goto(url)
+                expect(page.locator(".report-links + cc-notice")).to_have_count(1)
                 expect(page.get_by_role("heading", level=1)).to_have_text(
                     "How does your business compare?"
                 )

@@ -3,6 +3,13 @@ const $ = (selector) => document.querySelector(selector);
 const root = document.body.dataset.root;
 const finder = $("#industry-find");
 if (finder) {
+  // The shared script inserts its notice beside the first heading. The home
+  // notice also has dates and rotating examples. Keep it below the figures
+  // so those extras never move the industry picker or the selected name.
+  window.addEventListener("DOMContentLoaded", () => {
+    const notice = $("main cc-notice");
+    if (notice) $(".report-links")?.after(notice);
+  }, {once: true});
   let pending;
   let sequence = 0;
   finder.addEventListener("keydown", (event) => {
