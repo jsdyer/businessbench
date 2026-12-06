@@ -72,3 +72,12 @@ export function gapText(local, national, caution) {
     `The regional net margin is ${amount} percentage ${unit} ${local > national ? "above" : "below"} the Canadian margin.`;
   return result + (caution ? " Use this comparison with caution. At least one estimate has quality grade E." : "");
 }
+
+// The published profit already includes rent. Only the difference changes profit.
+export function rentScenario({rent, profit}, change) {
+  if (![rent, profit].every(Number.isFinite) || rent < 0 ||
+      !Number.isInteger(change) || change < -100 || change > 200) return null;
+  const difference = rent * change / 100;
+  return {difference, newRent: rent + difference, result: profit - difference,
+          threshold: rent > 0 ? 100 * profit / rent : null};
+}

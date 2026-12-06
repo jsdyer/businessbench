@@ -1,9 +1,9 @@
 {
   "id": "businessbench",
   "title": "Business Bench",
-  "description": "Compare your annual revenue, expenses and profit margin with published Canadian small-business financial benchmarks by industry and region.",
+  "description": "Compare your annual revenue, expenses and profit margin with published Canadian small-business financial benchmarks by industry and region. See how a rent change affects profit.",
   "category": "money",
-  "tags": ["small business", "NAICS", "ISED", "profit margin", "Canada", "expenses", "financial benchmarks"],
+  "tags": ["small business", "NAICS", "ISED", "profit margin", "Canada", "expenses", "financial benchmarks", "commercial rent", "break-even"],
   "icon": "chart-candlestick",
   "url": "/businessbench/",
   "source": "https://github.com/jsdyer/businessbench",
@@ -16,6 +16,7 @@
     "probes": [{"label":"ISED sources checked","url":"https://coolcode.ca/businessbench/data/status.json","path":["checked_at"],"count_at":{"path":["industry_count"],"unit":"industry profiles"}}]
   },
   "use_cases": [
+    { "title": "How much rent do Canadian businesses pay by industry?", "path": "rent-and-profit/" },
     { "title": "Compare incorporation filing fees", "path": "fees.html" },
     { "title": "How many restaurant locations are there in Canada?", "path": "records/7225/" },
     { "title": "New car dealer costs and profit per $100 of revenue", "path": "records/44111/" },

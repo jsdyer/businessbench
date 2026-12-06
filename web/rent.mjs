@@ -1,0 +1,118 @@
+import {matching, marginScale, money, pct, rentScenario} from './model.mjs';
+
+const el = id => document.getElementById('rent-' + id);
+const industry = el('industry'), area = el('area'), rate = el('rate'), filter = el('find');
+const picks = [...document.querySelectorAll('[data-example]')];
+const changes = [...document.querySelectorAll('[data-rate]')];
+const signed = n => (n > 0 ? '+' : '') + n + '%';
+
+function draw(before, after) {
+  const chart = el('chart'), scale = marginScale(before, after);
+  chart.replaceChildren();
+  for (const [i, amount] of [before, after].entries()) {
+    const label = document.createElement('p'), track = document.createElement('div');
+    const bar = document.createElement('span');
+    label.textContent = (i ? 'With this change' : 'Published mean') + ' · ' + money(amount);
+    track.setAttribute('aria-hidden', 'true');
+    track.style.setProperty('--zero', scale.zero + '%');
+    bar.style.left = scale.bars[i].start + '%';
+    bar.style.width = scale.bars[i].width + '%';
+    bar.className = amount < 0 ? 'loss' : 'gain';
+    track.append(bar);
+    chart.append(label,track);
+  }
+}
+
+function threshold({profit, rent}, {threshold}) {
+  if (profit === 0) return 'The published group average is already at break-even.';
+  if (profit < -rent) return 'Even removing all rent would leave a loss of ' + money(-(profit + rent)) + ' a year.';
+  if (profit < 0) return 'The group starts with a loss. Rent would have to fall by about ' +
+    pct(-threshold) + ' to break even.';
+  if (rent === 0) return 'The published rent rounds to zero. A percentage change cannot model a new lease here.';
+  return 'A rise of about ' + pct(threshold) + ' in annual rent would use up the entire ' +
+    money(profit) + ' profit. That’s roughly ' + money(profit / 12) + ' more each month.';
+}
+
+function start({rows, geos}) {
+  const byCode = new Map(rows.map(r => [r.code,r]));
+  const params = new URLSearchParams(location.search);
+  const initial = rows.find(r => r.code === params.get('code') || r.aliases.includes(params.get('code')));
+  if (/^-?\d+$/.test(params.get('change')) && +params.get('change') >= -100 && +params.get('change') <= 200)
+    rate.value = params.get('change');
+
+  function render() {
+    const p = byCode.get(industry.value), change = +rate.value;
+    for (const b of picks) b.setAttribute('aria-pressed', String(b.dataset.example === p?.code));
+    if (!p) return;
+    for (const b of changes) b.setAttribute('aria-pressed', String(+b.dataset.rate === change));
+    const row = p.areas[area.value], model = rentScenario(row,change);
+    el('percent').textContent = signed(change);
+    rate.setAttribute('aria-valuetext', signed(change));
+    el('group').textContent = p.name + ' · ' + geos[area.value] + ' · ' +
+      row.n.toLocaleString('en-CA') + ' businesses';
+    el('profile').href = '../records/' + p.code + '/?area=' + area.value + '#financial-profile';
+    el('share').href = '?' + new URLSearchParams({code:p.code, area:area.value, change}) + '#rent-lab';
+    el('output').hidden = !model;
+    el('warning').classList.toggle('caution', !model || row.grades.includes('E'));
+    el('preview').textContent = p.name + ' · ' + geos[area.value] + ' · ' + (model ? money(row.profit) + ' → ' + money(model.result) + ' annual net result' : 'Unavailable for this group');
+    if (!model) {
+      el('warning').textContent = 'This example needs a published net result and a rent figure of zero or more. Try another region or industry.';
+      return;
+    }
+    el('warning').textContent = 'Quality grades · Rent ' + (row.grades[0] || 'ungraded') +
+      ' · Net result ' + (row.grades[1] || 'ungraded') +
+      (row.grades.includes('E') ? ' · Use with caution' : '');
+    el('cost').textContent = 'Annual rent moves from ' + money(row.rent) + ' to ' +
+      money(model.newRent) + ' (' + money(Math.abs(model.difference)) +
+      (change < 0 ? ' less' : ' extra') + ').';
+    el('head').textContent = model.result === 0 ? 'Break-even' :
+      money(Math.abs(model.result)) + (model.result < 0 ? ' annual loss' : ' annual profit');
+    draw(row.profit, model.result);
+    el('limit').textContent = threshold(row,model);
+  }
+
+  function regions(preferred) {
+    const p = byCode.get(industry.value);
+    industry.disabled = area.disabled = rate.disabled = !p;
+    for (const b of changes) b.disabled = !p;
+    document.querySelector('.rent-result').hidden = !p;
+    area.replaceChildren();
+    if (p) {
+      for (const key of Object.keys(geos).sort()) {
+        if (Object.hasOwn(p.areas,key)) area.add(new Option(geos[key],key));
+      }
+      area.value = Object.hasOwn(p.areas,preferred) ? preferred : '00';
+    }
+    render();
+  }
+  function list(code, preferred) {
+    const found = matching(rows,filter.value);
+    const options = found.map(r => new Option(r.name + ' · ' + r.code,r.code));
+    industry.replaceChildren(...options);
+    if (found.some(r => r.code === code)) industry.value = code;
+    el('matches').textContent = filter.value.trim() ?
+      (found.length ? found.length + ' matching industries' : 'No matches. Try a broader name or a code.') : '';
+    regions(preferred);
+  }
+  filter.value = '';
+  list(initial?.code || picks[0].dataset.example, params.get('area'));
+  filter.oninput = () => list('',area.value);
+  industry.onchange = () => regions(area.value);
+  area.onchange = render;
+  rate.oninput = render;
+  for (const b of changes) b.onclick = () => {rate.value = b.dataset.rate; render();};
+  for (const b of picks) b.onclick = () => {
+    filter.value = '';
+    list(b.dataset.example,area.value);
+  };
+  el('loading').hidden = true;
+  el('lab').hidden = false;
+  if (location.hash === '#rent-lab') el('lab').scrollIntoView();
+}
+
+fetch('../data/rent.json').then(r => {
+  if (!r.ok) throw Error();
+  return r.json();
+}).then(start).catch(() => {
+  el('loading').textContent = 'The calculator could not load. The national examples below are still available.';
+});

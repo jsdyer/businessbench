@@ -541,3 +541,51 @@ header { border-bottom: 4px solid #ec9862 }
   #national-comparison { padding:.65rem }
   #national-comparison :is(td,th) { font-size:.83rem; padding-inline:.12rem }
 }
+
+/* Rent and profit */
+.rent-page {overflow-wrap:anywhere}
+.rent-page section {margin:1rem 0 1.8rem}
+.rent-picks {display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.9rem}
+.rent-picks button {background:#fffdf9;color:#14334b;border:1px solid #526d81;min-height:44px;padding:.45rem .75rem}
+.rent-picks button:hover,.rent-picks button[aria-pressed=true] {background:#13384d;color:white}
+.rent-picks button[aria-pressed=true]::before {content:"✓ "}
+.rent-panel {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);border-radius:1rem;overflow:hidden;background:#fffdf9}
+.rent-controls,.rent-result,.rent-table {padding:clamp(.85rem,3vw,1.6rem)}
+.rent-controls select {margin-bottom:1rem}
+#rent-rate {padding:0;min-height:44px;accent-color:#ad4023;cursor:pointer}
+#rent-percent {color:#9a3117;font-size:1.35rem}
+.rent-result {background:#132844;color:#fffdf9;font-variant-numeric:tabular-nums}
+.rent-result p {margin:.6rem 0}
+.rent-result a {color:#9eedd7}
+#rent-group {font-weight:700;margin-top:0}
+#rent-head {font-size:clamp(1.5rem,3vw,2.15rem);color:#fffdf9;margin:1rem 0}
+#rent-chart div {height:1.75rem;position:relative;background:#2a405f;border-radius:.2rem}
+#rent-chart div::after {content:"";position:absolute;left:var(--zero);top:-.16rem;bottom:-.16rem;border-left:2px solid white}
+#rent-chart span {position:absolute;height:100%;background:#77dfc2}
+#rent-chart .loss {background:repeating-linear-gradient(120deg,#ffb687 0 6px,#e4845e 6px 10px)}
+.rent-axis,#rent-warning {font-size:.92rem;color:#d6e4f7}
+#rent-warning.caution {color:#ffca8d;font-weight:bold}
+#rent-limit {border-top:1px solid #7287a1;padding-top:.7rem}
+.rent-table {background:#fffdf9;border-radius:1rem;font-variant-numeric:tabular-nums}
+.rent-table h2 {margin-top:0}
+.rent-table td {text-align:right}
+.rent-table thead th:not(:first-child) {text-align:right}
+@media(max-width:760px){
+ .rent-panel {grid-template-columns:minmax(0,1fr)}
+ .rent-table table {font-size:.87rem}
+ .rent-table th,.rent-table td {padding:.5rem .15rem}
+}
+@media(max-width:530px){
+ .rent-table table,.rent-table caption,.rent-table tbody,.rent-table tr,.rent-table tbody th {display:block}
+ .rent-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .rent-table tbody th {font-size:1rem;margin-top:.8rem}
+ .rent-table td {display:flex;justify-content:space-between;gap:.3rem}
+ .rent-table td:nth-child(2)::before {content:"Rent"}
+ .rent-table td:nth-child(3)::before {content:"Net profit"}
+ .rent-table td:nth-child(4)::before {content:"After rise"}
+}
+#rent-preview {margin:.2rem 0;padding:.6rem;background:#e4f3ed;color:#14364a;font-weight:bold;border-left:4px solid #137861}
+@media(max-width:760px){
+ .rent-controls {display:flex;flex-direction:column}
+ .rent-adjust {order:-1}
+}

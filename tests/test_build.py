@@ -49,7 +49,7 @@ class PublishedBenchmarks(unittest.TestCase):
         ]
         self.assertEqual(
             set(urls),
-            {BASE, BASE + "fees.html", BASE + "records/"}
+            {BASE, BASE + "fees.html", BASE + "rent-and-profit/", BASE + "records/"}
             | {BASE + "records/" + code + "/" for code in self.rows},
         )
         self.assertEqual(len(urls), len(set(urls)))
@@ -62,6 +62,22 @@ class PublishedBenchmarks(unittest.TestCase):
             self.assertIn(money(row["areas"]["00"]["mean"][0]), page)
             for alias in row["aliases"]:
                 self.assertNotIn(alias, self.rows)
+
+    def test_rent_scenarios_follow_all_saved_regions(self):
+        inputs = json.loads((self.site / 'data/rent.json').read_text())
+        self.assertEqual({r['code'] for r in inputs['rows']}, set(self.rows))
+        for row in inputs['rows']:
+            source = self.rows[row['code']]['areas']
+            self.assertEqual(set(row['areas']), set(source))
+            for area, values in row['areas'].items():
+                self.assertEqual(values['rent'], source[area]['mean'][5])
+                self.assertEqual(values['profit'], source[area]['mean'][2])
+                self.assertEqual(values['grades'], [source[area]['q'][5], source[area]['q'][2]])
+        page = (self.site / 'rent-and-profit/index.html').read_text()
+        self.assertIn(BASE + 'rent-and-profit/', page)
+        self.assertIn(self.meta['resources']['expenses'], page)
+        self.assertIn(str(self.meta['year']), page)
+        self.assertIn('What if rent rose 30%', page)
 
     def test_national_restaurant_location_counts_are_separate_from_financial_cohort(self):
         page = (self.site / 'records/7225/index.html').read_text()

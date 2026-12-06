@@ -199,6 +199,9 @@ if (dataNode) {
     }
   }
   function update() {
+    const rent = new URL($("#rent-link").href);
+    rent.searchParams.set("area", region.value);
+    $("#rent-link").href = rent.href;
     updateRevenueChart(region.value);
     const row = areas[region.value];
     $("#cohort").textContent =

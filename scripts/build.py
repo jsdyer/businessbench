@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Publish financial profiles and the private comparison calculator from a saved ISED edition."""
 
+import rent
 import csv
 import gzip
 from html import escape
@@ -228,7 +229,7 @@ def report(p, meta, featured=False, heading_text=None):
 <tr><th scope="row">Net margin</th><td data-local="margin"></td><td>{pct(margin(ca))}</td></tr>
 <tr><th scope="row">Profitable businesses</th><td data-local="profitable"></td><td>{pct(ca["profitable"])}</td></tr></tbody></table>
 <p>Canada includes this region. The gap uses unrounded margins. <a id="region-link">Link to this regional benchmark</a></p></div>
-<div class="report-links"><a class="interactive" href="#compare">Compare my margin</a><a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
+<div class="report-links"><a class="interactive" href="#compare">Compare my margin</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a><a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
 <div class="columns">
 {revenue_chart(p, year, observations)}
 <form class="compare interactive" id="compare" tabindex="-1"><p class="eyebrow">Private calculator</p><h3>Compare your margin</h3><p>Enter your own annual figures in Canadian dollars. They stay in this browser tab.</p>
@@ -446,6 +447,9 @@ def build(root=ROOT):
             "Compare federal, BC, Ontario and Nova Scotia filing fees for an ordinary numbered or named company, with links to the official registries.",
             fee_comparison(read(root / "config/incorporation-fees.json")),
         )
+        write(stage / 'data/rent.json', enc(rent.compact(profiles, GEO)))
+        save('rent-and-profit/', rent.TITLE, rent.DESCRIPTION,
+             rent.page(profiles, meta, read(root / 'config/rent-examples.json')))
         selected = profiles[feature]
         hero = (
             '<div class="hero"><div><p class="eyebrow">Canadian small-business benchmarks</p><h1>How does your business compare?</h1>'
@@ -570,6 +574,7 @@ def build(root=ROOT):
         for path in [
             "",
             "fees.html",
+            "rent-and-profit/",
             "records/",
             *["records/" + code + "/" for code in sorted(profiles)],
         ]:
