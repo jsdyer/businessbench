@@ -1,10 +1,19 @@
-import { gapText, amount, comparison, marginScale, matching, money, pct } from "./model.mjs";
+import { gapText, amount, comparison, marginScale, matching, industryText, industryMatches, money, pct } from "./model.mjs";
 const $ = (selector) => document.querySelector(selector);
 const root = document.body.dataset.root;
 const finder = $("#industry-find");
 if (finder) {
   let pending;
   let sequence = 0;
+  finder.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
+    const first = $("#industry-matches a");
+    if (first && ["ArrowDown", "Enter"].includes(event.key)) {
+      event.preventDefault();
+      if (event.key === "Enter") first.click();
+      else first.focus();
+    }
+  });
   finder.addEventListener("input", async () => {
     const request = ++sequence;
     const out = $("#industry-matches");
@@ -50,10 +59,10 @@ if (filter) {
   let pinned;
   function showMatches() {
     const query = filter.value.toLowerCase().trim();
-    const terms = query.split(/\s+/);
+    const terms = industryText(query).split(" ");
     let count = 0, exact;
     for (const row of rows) {
-      row.hidden = !terms.every((term) => row.dataset.search.includes(term));
+      row.hidden = !industryMatches(row.dataset.code, row.dataset.search, terms);
       if (!row.hidden) {
         count++;
         if (/^\d+$/.test(query) && row.dataset.search.split(" ").includes(query)) exact = row;

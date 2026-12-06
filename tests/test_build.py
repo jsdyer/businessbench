@@ -1,4 +1,5 @@
 import csv
+from html import escape
 from datetime import datetime
 import json
 from pathlib import Path
@@ -62,6 +63,11 @@ class PublishedBenchmarks(unittest.TestCase):
             page = (self.site / route / "index.html").read_text()
             self.assertIn(f'<link rel="canonical" href="{BASE}{route}">', page)
             self.assertIn(money(row["areas"]["00"]["mean"][0]), page)
+            self.assertEqual(page.count('id="industry-find"'), 1)
+            self.assertLess(page.index('id="industry-find"'), page.index('id="financial-profile"'))
+            self.assertIn(f'<h1 class="industry-name">{escape(row["name"])}</h1>', page)
+            self.assertEqual(page.count('<h1'), 1)
+            self.assertIn('href="../../records/"', page)
             for alias in row["aliases"]:
                 self.assertNotIn(alias, self.rows)
 

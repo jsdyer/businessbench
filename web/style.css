@@ -95,12 +95,18 @@ h3 {
   font-weight: 540;
   overflow-wrap: anywhere;
 }
-h1 {
+h1,
+.comparison-prompt {
+  font-family: Georgia, serif;
+  font-weight: 540;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
   font-size: clamp(2.25rem, 5vw, 3.9rem);
   letter-spacing: -0.045em;
   max-width: 20ch;
 }
-h2 {
+h2,
+.report-top .industry-name {
   font-size: clamp(1.65rem, 3.6vw, 2.7rem);
   letter-spacing: -0.035em;
 }
@@ -483,7 +489,7 @@ header { border-bottom: 4px solid #ec9862 }
 .pick-list a { display: inline-block; padding: .25rem 0 }
 .report { border: 0; border-top: 5px double var(--navy) }
 .report-top { align-items: center }
-.report-top h2 { margin-bottom: .3rem }
+.report-top .industry-name { margin-bottom: .3rem; max-width: none }
 .report-top .eyebrow { color:#7d3f2e }
 .kpis { margin-bottom: .6rem; border-color: var(--navy); background: transparent; font-variant-numeric: tabular-nums }
 .kpi { border-left: 1px solid var(--line); overflow-wrap: anywhere }
@@ -599,3 +605,5 @@ header { border-bottom: 4px solid #ec9862 }
 .highlight-grid a strong {display:block;margin-bottom:.3rem;text-decoration:underline;text-underline-offset:.17em;font-size:1.05rem}
 .highlight-grid a:is(:hover,:focus-visible) {outline:2px solid var(--card-edge,#286598);outline-offset:1px}
 .hero .highlight-jump{font-weight:650;grid-column:1/-1;color:inherit;margin-top:-.3rem}
+
+#industry-find, #industry-summary { scroll-margin-top: 5rem }

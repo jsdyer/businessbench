@@ -25,16 +25,27 @@ export function comparison(revenue, expenses, benchmark) {
     outside: revenue < 30000 || revenue > 5000000,
   };
 }
+// Use the same vocabulary in the quick finder, directory and rent calculator.
+export function industryText(text) {
+  return text.toLowerCase().replace(/[-‐‑–]/g, " ")
+    .replace(/\b(restuant|resturant|restaraunt|restuarant|restaurant)s?\b/g, "restaurant")
+    .replace(/\bphotography\b/g, "photographic")
+    .trim().replace(/\s+/g, " ");
+}
+export function industryMatches(code, text, terms) {
+  // ISED calls limited-service restaurants “limited-service eating places”.
+  const extra = code === "722512" ? " limited service restaurant fast food" : "";
+  const haystack = industryText(text) + extra;
+  return terms.every(term => haystack.includes(term));
+}
 export function matching(items, query) {
-  const terms = query.trim().toLowerCase().split(/\s+/);
   const exact = query.trim().toLowerCase();
-  const score = row => row.code === exact ? 0 : row.aliases.includes(exact) ? 1 : 2;
+  const words = industryText(query);
+  const terms = words.split(" ");
+  const score = row => row.code === exact ? 0 : row.aliases.includes(exact) ? 1 :
+    industryText(row.name) === words ? 2 : 3;
   return items.filter(({ code, name, aliases }) =>
-    terms.every((term) =>
-      (code + " " + name + " " + aliases.join(" "))
-        .toLowerCase()
-        .includes(term),
-    ),
+    industryMatches(code, [code, name, ...aliases].join(" "), terms)
   ).sort((a,b) => score(a) - score(b));
 }
 export const money = (value) =>

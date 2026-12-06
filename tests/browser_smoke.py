@@ -52,16 +52,32 @@ def main():
                     "document.documentElement.scrollWidth <= innerWidth"
                 )
                 page.screenshot(path=str(screenshots / "mobile.png"))
+                expect(page.locator(".industry-name")).to_have_text("Photographic services")
+                heading_y = page.locator(".industry-name").bounding_box()["y"]
+                original_y = page.locator("#industry-find").bounding_box()["y"]
+                page.locator("#industry-find").fill("full service restuants")
+                expect(page.locator("#industry-matches a").first).to_contain_text("722511")
+                page.locator("#industry-find").press("Enter")
+                expect(page.locator("h1.industry-name")).to_have_text("Full-service restaurants")
+                expect(page.locator("#industry-find")).to_be_visible()
+                assert abs(page.locator(".industry-name").bounding_box()["y"] - heading_y) < 2
+                assert abs(page.locator("#industry-find").bounding_box()["y"] - original_y) < 2
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.screenshot(path=str(screenshots / "selected-mobile.png"))
+                page.locator("#industry-find").fill("photography")
+                page.locator("#industry-matches a").filter(has_text="54192").first.click()
+                expect(page.locator("h1.industry-name")).to_have_text("Photographic services")
                 page.locator("#industry-find").fill("7225")
-                expect(page.locator("#industry-matches a").first).to_have_attribute("href","./records/7225/")
+                expect(page.locator("#industry-matches a").first).to_have_attribute("href","../../records/7225/")
                 page.locator("#industry-matches").get_by_role(
                     "link",
                     name="Full-service restaurants and limited-service eating places · 7225",
                     exact=True,
                 ).click()
                 assert page.url == url + "records/7225/"
-                expect(page.locator("h1")).to_have_text("How many restaurants are there in Canada?")
-                assert page.locator(".lead").bounding_box()["y"] < 650
+                expect(page.locator("h1")).to_have_text("Full-service restaurants and limited-service eating places")
+                expect(page.locator("#industry-summary h2").first).to_have_text("How many restaurants are there in Canada?")
+                assert page.locator(".hero .lead").bounding_box()["y"] < 650
                 expect(page.locator("#restaurant-count tfoot")).to_contain_text("Both types")
                 expect(page.locator("#cohort")).to_contain_text("Canada")
                 initial_mean = page.locator(".kpi strong").first.inner_text()
@@ -112,6 +128,9 @@ def main():
                 page.goto(url + "records/#q=7225")
                 expect(page.locator("#directory-filter")).to_have_value("7225")
                 expect(page.locator("[data-search]:visible a").first).to_have_attribute("href", "./7225/")
+                page.locator("#directory-filter").fill("restuants")
+                expect(page.locator('[data-code="722511"]')).to_be_visible()
+                expect(page.locator('[data-code="722512"]')).to_be_visible()
                 page.locator("#directory-filter").fill("541920")
                 page.reload()
                 expect(page.locator("#directory-filter")).to_have_value("541920")
@@ -136,8 +155,8 @@ def main():
                 expect(static.locator("#industry-find")).to_be_hidden()
                 expect(static.locator("#revenue")).to_be_hidden()
                 static.goto(url + "records/44111/")
-                expect(static.locator("h1")).to_contain_text("New car dealer revenue and profit")
-                expect(static.locator(".lead")).to_contain_text("$30,000 to $5 million")
+                expect(static.locator("#industry-summary h2").first).to_contain_text("New car dealer revenue and profit")
+                expect(static.locator("#industry-summary .lead")).to_contain_text("$30,000 to $5 million")
                 financial = json.loads(static.locator("#profile-data").text_content())
                 national = static.locator("#revenue-chart [data-flow-value]").last.inner_text()
                 estimates = financial["areas"]["00"]

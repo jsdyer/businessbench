@@ -73,3 +73,16 @@ test("regional comparison handles loss, ties, missing estimates and quality flag
   assert.match(gapText(0, 0, false), /same net margin/);
   assert.match(gapText(null, 2, false), /needs published/);
 });
+
+test("finds restaurant spellings, service types and photography", () => {
+  const rows = [
+    {code:"7225",name:"Full-service restaurants and limited-service eating places",aliases:[]},
+    {code:"722511",name:"Full-service restaurants",aliases:[]},
+    {code:"722512",name:"Limited-service eating places",aliases:[]},
+    {code:"54192",name:"Photographic services",aliases:[]},
+  ];
+  assert.deepEqual(matching(rows,"restuants").map(r=>r.code),["7225","722511","722512"]);
+  assert.equal(matching(rows,"full service restuants")[0].code,"722511");
+  assert.equal(matching(rows,"fast food")[0].code,"722512");
+  assert.equal(matching(rows,"photography")[0].code,"54192");
+});

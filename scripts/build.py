@@ -133,10 +133,22 @@ def highlights(profiles, year):
 def finder(prefix):
     return (
         f'<div class="find"><div class="interactive"><label for="industry-find">Find your industry</label><input id="industry-find" type="search" '
-        'autocomplete="off" placeholder="Try restaurants or 7225"><span id="find-status" role="status"></span>'
+        'autocomplete="off" aria-controls="industry-matches" aria-describedby="find-status" placeholder="Try restaurants or 7225"><span id="find-status" role="status"></span>'
         '<ul class="pick-list" id="industry-matches"></ul></div>'
         + a(prefix + "records/", "Browse all industries")
         + "</div>"
+    )
+
+
+def comparison_header(prefix, jump, *, home=False):
+    # The profile's own industry name is its main heading. Keep the prompt
+    # and search in exactly the same position as on the example page.
+    tag = "h1" if home else "p"
+    return (
+        '<div class="hero"><div><p class="eyebrow">Canadian small-business benchmarks</p>'
+        f'<{tag} class="comparison-prompt">How does your business compare?</{tag}>'
+        '<p class="lead">Pick an industry to compare revenue, expenses and profit margin with businesses in your region.</p></div>'
+        + finder(prefix) + jump + "</div>"
     )
 
 
@@ -229,7 +241,7 @@ def regional_margins(profile, year):
             f'<ul class="region-list">{"".join(rows)}</ul></details>')
 
 
-def report(p, meta, featured=False, heading_text=None):
+def report(p, meta, featured=False):
     year = meta["year"]
     areas = p["areas"]
     ca = areas["00"]
@@ -240,7 +252,13 @@ def report(p, meta, featured=False, heading_text=None):
     )
     labels = ",".join(p["aliases"])
     alias = f" Equivalent NAICS codes: {escape(labels)}." if labels else ""
-    heading = "Example industry" if featured else "Industry profile"
+    heading = "Example industry" if featured else "Selected industry"
+    tag = "h2" if featured else "h1"
+    extra_links = ""
+    if len(areas) > 1:
+        extra_links += a("#regional-margins", "Compare regional margins")
+    if p["code"] in {"722511", "722512"}:
+        extra_links += a("../7225/#restaurant-count", "Restaurant location counts")
     observations = chart_data(areas)
     table_rows = "".join(
         f'<tr><th scope="row">{label}</th><td class="amount" data-money="{i}">{money(ca["mean"][i])}</td>'
@@ -255,7 +273,7 @@ def report(p, meta, featured=False, heading_text=None):
         )
     )
     return f"""<section class="report" id="financial-profile"><div class="report-top"><div><p class="eyebrow">{heading} · {year} · NAICS {p["code"]}</p>
-<h2>{escape(heading_text or p["name"])}</h2><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
+<{tag} class="industry-name">{escape(p["name"])}</{tag}><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
 <div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong></div><div class="kpi"><span>Net profit margin</span><strong id="headline-margin">{pct(margin(ca))}</strong><small id="margin-warning"{'' if margin(ca) is not None and 'E' in (ca['q'][0], ca['q'][2]) else ' hidden'}>Use with caution · grade E</small></div><div class="kpi"><span>Businesses profitable</span><strong id="profit-share">{pct(ca["profitable"])}</strong></div></div>
 <div id="national-comparison" hidden aria-live="polite" aria-atomic="true">
 <h3><span id="selected-name"></span> compared with Canada</h3>
@@ -265,7 +283,7 @@ def report(p, meta, featured=False, heading_text=None):
 <tr><th scope="row">Net margin</th><td data-local="margin"></td><td>{pct(margin(ca))}</td></tr>
 <tr><th scope="row">Profitable businesses</th><td data-local="profitable"></td><td>{pct(ca["profitable"])}</td></tr></tbody></table>
 <p>Canada includes this region. The gap uses unrounded margins. <a id="region-link">Link to this regional benchmark</a></p></div>
-<div class="report-links"><a class="interactive" href="#compare">Compare my margin</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a><a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
+<div class="report-links"><a class="interactive" href="#industry-find">Change industry</a><a class="interactive" href="#compare">Compare my margin</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a>{extra_links}<a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
 <div class="columns">
 {revenue_chart(p, year, observations)}
 <form class="compare interactive" id="compare" tabindex="-1"><p class="eyebrow">Private calculator</p><h3>Compare your margin</h3><p>Enter your own annual figures in Canadian dollars. They stay in this browser tab.</p>
@@ -362,9 +380,9 @@ def financial_intro(profile, meta, headline):
     coverage = "Compare margins by region." if regional else "Canada only."
     desc = (f"{year} Canadian benchmark for {ca['n']:,} businesses with {scope} in revenue. "
             f"{result} {coverage}")
-    comparison = a("#regional-margins", "Compare regional margins") if regional else a("#financial-profile", "Canadian benchmark")
+    comparison = a("#financial-profile", "View the benchmark")
     actions = " · ".join((comparison,
-                          a("#financial-profile", "Choose a region") if regional else a("#annual-figures", "Annual figures"),
+                          a("#annual-figures", "Annual figures"),
                           a("#revenue-chart", "See costs per $100"), a("#sources", "Check the financial data")))
     if profile["code"] in {"722511", "722512"}:
         actions += " · " + a("../7225/#restaurant-count", "How many restaurant locations are there in Canada?")
@@ -372,8 +390,8 @@ def financial_intro(profile, meta, headline):
 
 
 def profile_header(profile, title, lead):
-    return (f'<div class="hgroup"><p class="eyebrow">{a("../", "Industry profiles")} / NAICS {profile["code"]}</p>'
-            f'<h1>{escape(title)}</h1><p class="lead">{escape(lead)}</p>')
+    return (f'<div class="hgroup" id="industry-summary"><p class="eyebrow">{a("../", "Industry profiles")} / NAICS {profile["code"]}</p>'
+            f'<h2>{escape(title)}</h2><p class="lead">{escape(lead)}</p>')
 
 
 def restaurant_intro(profile, locations, profiles):
@@ -417,7 +435,7 @@ def restaurant_intro(profile, locations, profiles):
     body.append('<p>Statistics Canada publishes both counts in its Canadian Business Counts tables. ' + " · ".join(table_links) + '.</p>')
     body.append('<p>' + a("https://coolcode.ca/mainstreetcensus/records/industry-7225/", "Explore restaurant locations with employees by community")
                 + " · " + a("https://coolcode.ca/field-notes/counting-restaurant-locations-in-langley/", "How the two Langleys compare")
-                + " · " + a("#regional-margins", "Compare regional margins") + '</p></div>')
+                + " · " + a("#financial-profile", "View financial benchmarks") + '</p></div>')
     return title, desc, "".join(body)
 
 
@@ -488,12 +506,9 @@ def build(root=ROOT):
              rent.page(profiles, meta, read(root / 'config/rent-examples.json')))
         selected = profiles[feature]
         picks = highlights(profiles, meta["year"])
-        hero = (
-            '<div class="hero"><div><p class="eyebrow">Canadian small-business benchmarks</p><h1>How does your business compare?</h1>'
-            '<p class="lead">Pick an industry to compare revenue, expenses and profit margin with businesses in your region.</p></div>'
-            + finder("./")
-            + ('<a class="highlight-jump" href="#highlights">Explore industry highlights ↓</a>' if picks else "")
-            + "</div>"
+        hero = comparison_header(
+            "./", '<a class="highlight-jump" href="#highlights">Explore industry highlights ↓</a>' if picks else "",
+            home=True,
         )
         save(
             "",
@@ -574,22 +589,23 @@ def build(root=ROOT):
             count = p["areas"]["00"]["n"]
             if code == "7225":
                 title, desc, intro = restaurant_intro(p, restaurant_counts, profiles)
-                report_title = "Restaurant revenue and profit by region"
+                jump = '<a class="highlight-jump" href="#industry-summary">Restaurant counts and sources ↓</a>'
             else:
                 title, desc, intro = financial_intro(p, meta, config["financial_headlines"].get(code))
-                report_title = "Financial benchmarks by region" if len(p["areas"]) > 1 else "Canadian financial benchmark"
+                jump = '<a class="highlight-jump" href="#industry-summary">Canadian industry summary ↓</a>'
             save(
                 "records/" + code + "/",
                 title,
                 desc,
-                intro
-                + report(p, meta, heading_text=report_title)
+                comparison_header("../../", jump)
+                + report(p, meta)
+                + intro
                 + browse(p, "../../", profiles, examples)
                 + sources(meta, p, "../../"),
             )
             search = (nam + " " + code + " " + " ".join(p["aliases"])).casefold()
             links.append(
-                f'<li data-search="{escape(search, quote=True)}">'
+                f'<li data-search="{escape(search, quote=True)}" data-code="{code}">'
                 + a("./" + code + "/", nam)
                 + f"<small>NAICS {code} · {count:,} businesses</small></li>"
             )
