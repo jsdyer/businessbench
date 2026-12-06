@@ -52,3 +52,5 @@ python -m http.server 8000 --directory dist
 ```
 
 For browser QA install `tests/browser-requirements.txt` with pip, run `python -m playwright install chromium`, then `python tests/browser_smoke.py`. Pull requests build and test the site. A successful main-branch Pages workflow deploys the checked build. A separate weekly allowlisted workflow guard and the CoolCode external watchdog cover the monthly collector.
+
+Selecting a region shows its revenue, margin and profitable share beside the Canadian figures. The percentage-point comparison uses unrounded ratios and carries grade E cautions. The regional link contains only the industry and geography.

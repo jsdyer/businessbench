@@ -220,6 +220,14 @@ def report(p, meta, featured=False, heading_text=None):
     return f"""<section class="report" id="financial-profile"><div class="report-top"><div><p class="eyebrow">{heading} · {year} · NAICS {p["code"]}</p>
 <h2>{escape(heading_text or p["name"])}</h2><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
 <div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong></div><div class="kpi"><span>Net profit margin</span><strong id="headline-margin">{pct(margin(ca))}</strong><small id="margin-warning"{'' if margin(ca) is not None and 'E' in (ca['q'][0], ca['q'][2]) else ' hidden'}>Use with caution · grade E</small></div><div class="kpi"><span>Businesses profitable</span><strong id="profit-share">{pct(ca["profitable"])}</strong></div></div>
+<div id="national-comparison" hidden aria-live="polite" aria-atomic="true">
+<h3><span id="selected-name"></span> compared with Canada</h3>
+<p id="margin-gap"></p>
+<table><thead><tr><th scope="col">Measure</th><th scope="col">Selected region</th><th scope="col">Canada</th></tr></thead>
+<tbody><tr><th scope="row">Mean revenue</th><td data-local="revenue"></td><td>{money(ca["mean"][0])}</td></tr>
+<tr><th scope="row">Net margin</th><td data-local="margin"></td><td>{pct(margin(ca))}</td></tr>
+<tr><th scope="row">Profitable businesses</th><td data-local="profitable"></td><td>{pct(ca["profitable"])}</td></tr></tbody></table>
+<p>Canada includes this region. The gap uses unrounded margins. <a id="region-link">Link to this regional benchmark</a></p></div>
 <div class="report-links"><a class="interactive" href="#compare">Compare my margin</a><a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
 <div class="columns">
 {revenue_chart(p, year, observations)}
@@ -303,7 +311,7 @@ def financial_intro(profile, meta, headline):
         lead += f" Mean {measure} was {money(abs(profit))}."
     rate = margin(ca)
     if rate is not None:
-        lead += f" That gives a net margin of {pct(rate)}."
+        lead += f" That gives a national net margin of {pct(rate)}."
     caution = "E" in (ca["q"][0], ca["q"][2])
     if caution:
         lead += " ISED grades at least one of these estimates E. Use it with caution."
@@ -319,6 +327,7 @@ def financial_intro(profile, meta, headline):
             f"{result} {coverage}")
     comparison = a("#regional-margins", "Compare regional margins") if regional else a("#financial-profile", "Canadian benchmark")
     actions = " · ".join((comparison,
+                          a("#financial-profile", "Choose a region") if regional else a("#annual-figures", "Annual figures"),
                           a("#revenue-chart", "See costs per $100"), a("#sources", "Check the financial data")))
     if profile["code"] in {"722511", "722512"}:
         actions += " · " + a("../7225/#restaurant-count", "How many restaurant locations are there in Canada?")

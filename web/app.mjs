@@ -1,4 +1,4 @@
-import { amount, comparison, marginScale, matching, money, pct } from "./model.mjs";
+import { gapText, amount, comparison, marginScale, matching, money, pct } from "./model.mjs";
 const $ = (selector) => document.querySelector(selector);
 const root = document.body.dataset.root;
 const finder = $("#industry-find");
@@ -226,6 +226,18 @@ if (dataNode) {
     const record = new URL(link.dataset.record);
     if (region.value !== "00") record.searchParams.set("area", region.value);
     link.textContent = record.href;
+    const comparison = $("#national-comparison");
+    comparison.hidden = region.value === "00";
+    if (!comparison.hidden) {
+      $("#selected-name").textContent = geos[region.value];
+      $('[data-local="revenue"]').textContent = money(row.mean[0]);
+      $('[data-local="margin"]').textContent = pct(peer);
+      $('[data-local="profitable"]').textContent = pct(row.profitable);
+      const national = areas["00"];
+      const caution = [row, national].some(r => [r.q[0], r.q[2]].includes("E"));
+      $("#margin-gap").textContent = gapText(peer, peerMargin(national), caution);
+      $("#region-link").href = record.href + "#financial-profile";
+    }
     citation.querySelector('[role="status"]').textContent = "";
     if (comparing) recalculate();
   }
@@ -262,6 +274,12 @@ if (dataNode) {
   form.addEventListener("input", () => {
     if (comparing) recalculate();
   });
-  window.addEventListener("pageshow", update);
+  function restoreRegion() {
+    const area = new URL(location.href).searchParams.get("area");
+    region.value = Object.hasOwn(areas, area) ? area : "00";
+    update();
+  }
+  window.addEventListener("popstate", restoreRegion);
+  window.addEventListener("pageshow", restoreRegion);
   update();
 }

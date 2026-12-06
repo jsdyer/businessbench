@@ -65,3 +65,11 @@ test("margin chart shares zero, labels losses and omits missing benchmarks", () 
   assert.deepEqual(marginScale(0, null), {zero:0,bars:[{start:0,width:0},null]});
   assert.equal(marginScale(-10, -20).zero,100);
 });
+
+import { gapText } from "../web/model.mjs";
+test("regional comparison handles loss, ties, missing estimates and quality flags", () => {
+  assert.match(gapText(-2, 4, true), /6.0 percentage points below.*grade E/);
+  assert.match(gapText(1.01, 1, false), /less than 0.1 percentage points above/);
+  assert.match(gapText(0, 0, false), /same net margin/);
+  assert.match(gapText(null, 2, false), /needs published/);
+});

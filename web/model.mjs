@@ -61,3 +61,14 @@ export function marginScale(personal, peer) {
     })),
   };
 }
+
+export function gapText(local, national, caution) {
+  if (![local, national].every(Number.isFinite))
+    return "A margin comparison needs published revenue and profit for both groups.";
+  const gap = Math.abs(local - national);
+  const amount = gap < 0.1 ? "less than 0.1" : gap.toFixed(1);
+  const unit = amount === "1.0" ? "point" : "points";
+  const result = gap === 0 ? "The published figures give the same net margin." :
+    `The regional net margin is ${amount} percentage ${unit} ${local > national ? "above" : "below"} the Canadian margin.`;
+  return result + (caution ? " Use this comparison with caution. At least one estimate has quality grade E." : "");
+}

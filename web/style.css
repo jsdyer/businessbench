@@ -530,3 +530,14 @@ header { border-bottom: 4px solid #ec9862 }
   .columns { grid-template-columns:1fr }
   .report { padding:0 }
 }
+
+#national-comparison { margin-block:1rem; padding:1rem; border-left:.3rem solid var(--navy); background:#eaf2f566 }
+#national-comparison h3 { margin-top:0 }
+#national-comparison table { width:100%; table-layout:fixed; font-variant-numeric:tabular-nums }
+#national-comparison :is(td,th) { white-space:normal; overflow-wrap:anywhere; padding:.5rem .25rem }
+#national-comparison td { text-align:right }
+#national-comparison thead th:not(:first-child) { text-align:right }
+@media(max-width:430px) {
+  #national-comparison { padding:.65rem }
+  #national-comparison :is(td,th) { font-size:.83rem; padding-inline:.12rem }
+}
