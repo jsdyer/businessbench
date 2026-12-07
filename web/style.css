@@ -607,3 +607,35 @@ header { border-bottom: 4px solid #ec9862 }
 .hero .highlight-jump{font-weight:650;grid-column:1/-1;color:inherit;margin-top:-.3rem}
 
 #industry-find, #industry-summary { scroll-margin-top: 5rem }
+
+.duo {margin:1.6rem 0;overflow-wrap:anywhere}
+.duo h1 {max-width:27ch}
+.pair-examples {margin:.9rem 0;gap:.45rem}
+.pair-examples a,.choice button {border:1px solid #496383;background:var(--white);padding:.45rem .7rem;color:var(--link);font-weight:600;text-align:left;border-radius:.35rem}
+.pair-examples a:hover,.choice button:hover {background:var(--pale)}
+#duo-controls,#duo-result {background:var(--white);padding:clamp(.8rem,2vw,1.5rem)}
+#duo-controls {border-top:4px solid var(--navy)}
+.choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.choice input,.duo-actions select {width:100%;min-width:0}
+.choice p:empty,.choice ul:empty {display:none}
+.choice strong {display:block;margin-top:.4rem}
+.choice button {width:100%}
+.duo-actions {display:flex;align-items:end;gap:.65rem 1.3rem;flex-wrap:wrap;margin-top:1rem}
+.duo-actions label {max-width:100%}
+.duo-actions select {display:block}
+#duo-result {border-top:1px solid var(--line)}
+#duo-result h2 {font-size:clamp(1.45rem,3vw,2rem)}
+#duo-result h3 {margin-top:1.65rem}
+.duo-line p {margin:.75rem 0 .25rem}
+.duo-track {position:relative;height:1.1rem;background:#f0ece6}
+.duo-track::after {content:"";position:absolute;left:var(--zero);width:2px;background:var(--navy);inset-block:-2px}
+.duo-track i {position:absolute;inset-block:0;background:#23657b}
+.duo-track .negative {background:#a53e26}
+#duo-result small {display:block;margin:.35rem 0 .8rem}
+#duo-result table {width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+#duo-result th,#duo-result td {white-space:normal;text-align:left;vertical-align:top}
+#duo-result th small {margin:0;font-weight:400;color:inherit}
+@media(max-width:620px){
+ .choices {grid-template-columns:minmax(0,1fr)}
+ #duo-result :is(th,td) {padding:.5rem .2rem;font-size:.9rem}
+}

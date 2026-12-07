@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { amount, comparison, marginScale, matching, money, pct } from "../web/model.mjs";
+import { perHundred, industryGap, amount, comparison, marginScale, matching, money, pct } from "../web/model.mjs";
 
 test("personal margin compares with the ratio of peer means", () => {
   const peer = { mean: [100000, 79000, 20000] };
@@ -85,4 +85,14 @@ test("finds restaurant spellings, service types and photography", () => {
   assert.equal(matching(rows,"full service restuants")[0].code,"722511");
   assert.equal(matching(rows,"fast food")[0].code,"722512");
   assert.equal(matching(rows,"photography")[0].code,"54192");
+});
+
+test("industry comparisons keep losses, zeros, missing inputs and grade E distinct",()=>{
+  const row=(profit,quality="B")=>({mean:[1000,900,profit],q:["A","B",quality]});
+  assert.deepEqual(perHundred(row(-10,"E")),{value:-1,caution:true});
+  assert.deepEqual(perHundred(row(0)),{value:0,caution:false});
+  assert.equal(perHundred(row(null)),null);
+  assert.equal(perHundred(),null);
+  assert.match(industryGap(row(0),row(-10,"E")),/higher by \$1.00.*caution/);
+  assert.match(industryGap(row(5),undefined),/needs published/);
 });

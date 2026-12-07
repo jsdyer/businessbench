@@ -16,6 +16,7 @@
     "probes": [{"label":"ISED sources checked","url":"https://coolcode.ca/businessbench/data/status.json","path":["checked_at"],"count_at":{"path":["industry_count"],"unit":"industry profiles"}}]
   },
   "use_cases": [
+    { "title": "Compare profit and costs across Canadian industries", "path": "compare/" },
     { "title": "How much rent do Canadian businesses pay by industry?", "path": "rent-and-profit/" },
     { "title": "Compare incorporation filing fees", "path": "fees.html" },
     { "title": "How many restaurant locations are there in Canada?", "path": "records/7225/" },

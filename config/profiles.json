@@ -1,4 +1,10 @@
 {
+  "comparisons": {
+    "Full vs limited service restaurants": ["722511", "722512"],
+    "Photos vs advertising": ["54192", "54181"],
+    "Auto repair vs car dealers": ["81111", "44111"],
+    "Veterinary vs computer services": ["54194", "5415"]
+  },
   "featured": "54192",
   "explore": [
     "7225",

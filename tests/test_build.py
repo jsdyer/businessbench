@@ -52,7 +52,7 @@ class PublishedBenchmarks(unittest.TestCase):
         ]
         self.assertEqual(
             set(urls),
-            {BASE, BASE + "fees.html", BASE + "rent-and-profit/", BASE + "records/"}
+            {BASE, BASE + "compare/", BASE + "fees.html", BASE + "rent-and-profit/", BASE + "records/"}
             | {BASE + "records/" + code + "/" for code in self.rows},
         )
         self.assertEqual(len(urls), len(set(urls)))
@@ -70,6 +70,19 @@ class PublishedBenchmarks(unittest.TestCase):
             self.assertIn('href="../../records/"', page)
             for alias in row["aliases"]:
                 self.assertNotIn(alias, self.rows)
+
+    def test_two_industries_use_the_published_profiles(self):
+        data = json.loads((self.site / 'data/compare.json').read_text())
+        self.assertEqual({r['code'] for r in data['rows']}, set(self.rows))
+        for row in data['rows']:
+            areas = self.rows[row['code']]['areas']
+            self.assertEqual(set(row['areas']), set(areas))
+            for key, group in row['areas'].items():
+                self.assertEqual(group, {k:areas[key][k] for k in ['n','q','mean','profitable']})
+        page = (self.site / 'compare/index.html').read_text()
+        self.assertIn(BASE + 'compare/', page)
+        self.assertIn('National example', page)
+        self.assertIn('compare/?left=54192', (self.site / 'index.html').read_text())
 
     def test_rent_scenarios_follow_all_saved_regions(self):
         inputs = json.loads((self.site / 'data/rent.json').read_text())

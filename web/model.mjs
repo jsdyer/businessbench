@@ -92,3 +92,22 @@ export function rentScenario({rent, profit}, change) {
   return {difference, newRent: rent + difference, result: profit - difference,
           threshold: rent > 0 ? 100 * profit / rent : null};
 }
+
+// Dollars of net profit for each $100 in revenue. A missing estimate must
+// remain distinguishable from a published zero or a loss.
+export function perHundred(group) {
+  const sales = group?.mean[0], profit = group?.mean[2];
+  if (!(sales > 0) || !Number.isFinite(profit)) return null;
+  return {value: 100 * profit / sales, caution: [group.q[0],group.q[2]].includes("E")};
+}
+
+export function industryGap(left,right) {
+  const a=perHundred(left), b=perHundred(right);
+  if(!a || !b) return "A comparison needs published revenue and profit for both industries.";
+  const delta=a.value-b.value;
+  const note=a.caution || b.caution ? " Use caution. At least one input has grade E." : "";
+  if(!delta) return "Both groups show the same profit per $100 of revenue."+note;
+  const gap=Math.abs(delta)<.01?"less than one cent":"$"+Math.abs(delta).toFixed(2);
+  return "For every $100 in revenue, net profit in the first industry was "+
+    (delta>0?"higher":"lower")+" by "+gap+"."+note;
+}

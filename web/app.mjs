@@ -215,6 +215,9 @@ if (dataNode) {
     }
   }
   function update() {
+    const pair = new URL($("#compare-industries").href);
+    pair.searchParams.set("area",region.value);
+    for(const link of document.querySelectorAll('.find a[href*="compare/"],.top nav a[href*="compare/"],#compare-industries'))link.href=pair.href;
     const rent = new URL($("#rent-link").href);
     rent.searchParams.set("area", region.value);
     $("#rent-link").href = rent.href;
