@@ -133,3 +133,48 @@ test("cost mix explains equal margins without counting rent or rounding twice", 
   peer.mean[0]=0;
   assert.equal(marginDrivers(120000,a,peer).gap,null);
 });
+
+import { sizeGroups, sizeMatch, sizeExplanation } from "../web/model.mjs";
+
+const peers = sizeGroups({
+  revenue_edges:[30000,258000,542000,1104000,5000000],
+  quartiles:[135800,387000,781400,2092600],
+  quartile_profits:[-13000,-6000,14600,90600]
+});
+test("size comparisons use published ranges and signed profit, not nearest mean revenue", () => {
+  const match = sizeMatch(peers, 120000);
+  assert.equal(match.index, 0);
+  assert.equal(sizeMatch(peers, 260000).index, 1);
+  assert.equal(match.group.margin, -1300000/135800);
+  assert.match(sizeExplanation(match), /-9.6%/);
+  assert.match(sizeExplanation(match,-100/12), /1.2 percentage points above/);
+  assert.match(sizeExplanation(match,-12), /2.4 percentage points below/);
+  assert.match(sizeExplanation(match,match.group.margin), /within/);
+  assert.equal(sizeMatch(peers,30000).index,0);
+  assert.equal(sizeMatch(peers,5000000).index,3);
+});
+
+test("avoid a false match at rounded interior cutoffs and outside the range", () => {
+  for (const n of [257999.99,258000,258999,542000,1104000])
+    assert.equal(sizeMatch(peers,n).status, "boundary");
+  assert.equal(sizeMatch(peers,259000).index,1);
+  for (const n of [0,NaN,29999.99,5000000.01])
+    assert.equal(sizeMatch(peers,n).status, "outside");
+});
+
+test("missing limits, profit, or revenue stay unavailable but zero profit survives", () => {
+  const groups = sizeGroups({
+    revenue_edges:[30000,null,542000,1104000,5000000],
+    quartiles:[null,387000,781400,2092600],
+    quartile_profits:[-13000,0,null,0]
+  });
+  assert.equal(sizeMatch(groups,100000).status,"missing");
+  assert.equal(groups[0].margin,null);
+  assert.equal(groups[1].range,null);
+  assert.match(sizeExplanation(sizeMatch(groups,850000)),/unavailable/);
+  assert.equal(sizeMatch(groups,2000000).group.margin,0);
+  const scale = marginScale(...groups.map(g=>g.margin));
+  assert.equal(scale.bars.length,4);
+  assert.equal(scale.bars[0],null);
+  assert.equal(scale.bars[3].width,0);
+});

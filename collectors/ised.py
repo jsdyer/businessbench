@@ -160,6 +160,22 @@ def eligible(rows):
             yield code, row[2], row
 
 
+QUARTILES = ("bottom quartile", "lower middle", "upper middle", "top quartile")
+
+
+def revenue_edges(fields):
+    # ISED repeats each interior cutoff in both adjacent groups. A missing
+    # cutoff remains missing, even if the published group mean is available.
+    pairs = [number(x, 1000) for x in fields]
+    if len(pairs) != 8 or pairs[1:7:2] != pairs[2:8:2]:
+        raise ValueError("Inconsistent revenue group limits")
+    edges = [*pairs[::2], pairs[-1]]
+    known = [x for x in edges if x is not None]
+    if known != sorted(known) or any(x < 30000 or x > 5000000 for x in known):
+        raise ValueError("Unexpected revenue group limits")
+    return edges
+
+
 def collect(files, year):
     names = {
         r[0]: r[1].strip()
@@ -175,7 +191,9 @@ def collect(files, year):
         (4, "whole industry low revenue"),
         (14, "whole industry total revenue"),
         (15, "quality indicator"),
-        (16, "bottom quartile total revenue"),
+        *((6 + 2*i + j, f"{label} {end} revenue range")
+          for i, label in enumerate(QUARTILES) for j, end in enumerate(("low", "high"))),
+        *((16 + i, f"{label} total revenue") for i, label in enumerate(QUARTILES)),
         (34, "year"),
     ]
     industries = {}
@@ -193,15 +211,18 @@ def collect(files, year):
             "mean": [revenue],
             "q": [row[15]],
             "quartiles": [number(x, 1000) for x in row[16:20]],
+            "revenue_edges": revenue_edges(row[6:14]),
         }
     ex_header = (
         [(1, "naics code"), (136, "year")]
+        + [(131 + i, f"{label} net profit/loss") for i, label in enumerate(QUARTILES)]
         + [(idx, name) for idx, name in COSTS]
         + [(idx + 1, "quality indicator") for idx, _ in COSTS]
     )
     for code, geo, row in eligible(dataset(files["expenses"], ex_header, year)):
         target = industries.get(code, {}).get("areas", {}).get(geo)
         if target is not None:
+            target["quartile_profits"] = [number(x, 1000) for x in row[131:135]]
             for i, _ in COSTS:
                 value = number(row[i], 1000)
                 target["mean"].append(value)

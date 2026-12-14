@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from chart import chart_data, location_chart, revenue_chart
 from build import BASE, build, margin, money, read_data, regional_margins
-from collectors.ised import dataset, discover, number, urls_for
+from collectors.ised import dataset, discover, number, urls_for, revenue_edges
 
 
 class PublishedBenchmarks(unittest.TestCase):
@@ -163,9 +163,26 @@ class PublishedBenchmarks(unittest.TestCase):
             r for r in rows if r["naics"] == "7225" and r["geography"] == "Canada"
         )
         actual = self.rows["7225"]["areas"]["00"]
+        self.assertEqual(report["reference_year"], str(self.meta["year"]))
         self.assertEqual(report["revenue_cad"], str(actual["mean"][0]))
         self.assertEqual(report["profit_quality"], actual["q"][2])
-        self.assertEqual(report["reference_year"], str(self.meta["year"]))
+        self.assertEqual(report["revenue_25th_cutoff_cad"], str(actual["revenue_edges"][1]))
+        self.assertEqual(report["bottom_quartile_mean_profit_cad"], str(actual["quartile_profits"][0]))
+        for row in rows:
+            self.assertEqual(row["minimum_revenue_cad"], "30000")
+            self.assertEqual(row["maximum_revenue_cad"], "5000000")
+        self.assertTrue(any(row["revenue_25th_cutoff_cad"] == "" for row in rows))
+
+    def test_size_groups_are_readable_without_javascript(self):
+        page = (self.site / "records/7225/index.html").read_text()
+        self.assertIn('href="#by-revenue"',page)
+        self.assertEqual(page.count("data-group-margin"),4)
+        if self.meta["year"] == 2024:
+            self.assertIn("$30,000–$258,000",page)
+            self.assertIn("data-group-profit>-$13,000",page)
+            self.assertIn("data-group-margin>-9.6%",page)
+
+    def test_margin_preserves_zero_and_missing_figures(self):
         self.assertEqual(margin({"mean": [500, 0, 0]}), 0)
         self.assertIsNone(margin({"mean": [500, 0, None]}))
 
@@ -185,6 +202,14 @@ class PublishedBenchmarks(unittest.TestCase):
 
 
 class SourceParsing(unittest.TestCase):
+    def test_cutoffs_preserve_suppression_and_validate_adjacent_ranges(self):
+        self.assertEqual(revenue_edges(["30","9999","9999","340","340","850","850","5000"]),
+                         [30000,None,340000,850000,5000000])
+        with self.assertRaises(ValueError):
+            revenue_edges(["30","249","250","340","340","850","850","5000"])
+        with self.assertRaises(ValueError):
+            revenue_edges(["30","450","450","340","340","850","850","5000"])
+
     def test_source_numbers_preserve_signed_profit_and_zero(self):
         self.assertEqual(number("-3.4", 1000), -3400)
         self.assertEqual(number("0.0", 1000), 0)

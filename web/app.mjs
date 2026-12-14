@@ -1,4 +1,4 @@
-import { expenseInputs, marginDrivers, gapText, amount, comparison, marginScale, matching, industryText, industryMatches, money, pct } from "./model.mjs";
+import { sizeGroups, sizeMatch, sizeExplanation, expenseInputs, marginDrivers, gapText, amount, comparison, marginScale, matching, industryText, industryMatches, money, pct } from "./model.mjs";
 const $ = (selector) => document.querySelector(selector);
 const root = document.body.dataset.root;
 const finder = $("#industry-find");
@@ -112,12 +112,71 @@ if (dataNode) {
   function peerMargin(row) {
     return row.mean[2] === null || !row.mean[0] ? null : 100 * row.mean[2] / row.mean[0];
   }
-  function drawMargins(personal, peer) {
+  const sizeRows = [...document.querySelectorAll("#size-groups li")];
+  function drawSizeGroups(row) {
+    if (!sizeRows.length) return;
+    const groups = sizeGroups(row);
+    const scale = marginScale(...groups.map(g => g.margin));
+    $("#size-groups").style.setProperty("--zero", scale.zero + "%");
+    $("#size-region").textContent = geos[region.value];
+    $("#size-overall strong").textContent = pct(peerMargin(row));
+    $("#size-caution").hidden = ![row.q[0], row.q[2]].includes("E");
+    const empty = !groups.some(g => g.sales !== null || g.profit !== null);
+    $("#size-groups").hidden = empty;
+    $("#size-empty").hidden = !empty;
+    $("#size-canada").hidden = region.value === "00" || scale.bars.every(Boolean)
+      || !sizeGroups(areas["00"]).some(g => g.margin !== null);
+    $("#size-axis").hidden = empty;
+    $("#size-find").hidden = empty;
+    $("#size-axis").textContent = scale.bars.some(Boolean)
+      ? "The vertical line marks zero. A loss extends left."
+      : "ISED does not report enough detail to calculate margins by revenue here.";
+    sizeRows.forEach((item, i) => {
+      const group = groups[i];
+      item.querySelector("[data-limits]").textContent = group.range ?? "Range unavailable";
+      item.querySelector("[data-quartile]").textContent = money(group.sales);
+      item.querySelector("[data-group-profit]").textContent = money(group.profit);
+      item.querySelector("[data-group-margin]").textContent = pct(group.margin);
+      const track = item.querySelector(".margin-track");
+      track.hidden = !scale.bars[i];
+      if (!track.hidden) {
+        const bar = track.firstElementChild;
+        bar.style.left = scale.bars[i].start + "%";
+        bar.style.width = scale.bars[i].width + "%";
+        bar.classList.toggle("loss", group.margin < 0);
+      }
+    });
+  }
+  $("#size-canada")?.addEventListener("click", () => {
+    region.value = "00";
+    region.dispatchEvent(new Event("change"));
+  });
+  function previewSize() {
+    if (!sizeRows.length) return;
+    const revenue = amount($("#revenue").value);
+    const match = sizeMatch(sizeGroups(areas[region.value]), revenue);
+    const preview = $("#size-preview");
+    const note = sizeExplanation(match);
+    preview.hidden = !note || !$("#size-result").hidden;
+    preview.querySelector("span").textContent = preview.hidden ? "" : note;
+    sizeRows.forEach((item, i) => {
+      item.querySelector("[data-match]").hidden = i !== match.index;
+    });
+  }
+  function drawMargins(personal, peer, revenue) {
     const panel = $("#margin-bars");
-    const scale = marginScale(personal, peer);
+    const bars = [["Your margin", personal]];
+    if (sizeRows.length) {
+      const match = sizeMatch(sizeGroups(areas[region.value]), revenue);
+      $("#size-answer").textContent = sizeExplanation(match, personal);
+      $("#size-result").hidden = match.status === "outside";
+      if (match.group && match.group.margin !== null)
+        bars.push(["Your revenue range", match.group.margin]);
+    }
+    bars.push([geos[region.value] + " benchmark · all sizes", peer]);
+    const scale = marginScale(...bars.map(([, value]) => value));
     panel.style.setProperty("--zero", scale.zero + "%");
-    for (const [i, label] of ["Your margin", geos[region.value] + " benchmark"].entries()) {
-      const value = i === 0 ? personal : peer;
+    for (const [i, [label, value]] of bars.entries()) {
       const text = document.createElement("div");
       text.className = "margin-label";
       const figure = document.createElement("strong");
@@ -135,7 +194,7 @@ if (dataNode) {
       panel.append(track);
     }
     const note = document.createElement("small");
-    note.textContent = "The line marks zero. The benchmark divides mean net profit by mean revenue.";
+    note.textContent = "The line marks zero. Each group’s margin divides mean net profit by mean revenue. Gaps use unrounded margins.";
     panel.append(note);
     panel.hidden = false;
   }
@@ -147,7 +206,7 @@ if (dataNode) {
       const sign = Math.abs(n) < 0.005 ? "" : n < 0 ? "−" : signed ? "+" : "";
       return sign + "$" + Math.abs(n).toLocaleString("en-CA", {minimumFractionDigits:2,maximumFractionDigits:2});
     };
-    $("#cost-scope").textContent = geos[region.value] + " · Each amount is per $100 of revenue. "
+    $("#cost-scope").textContent = geos[region.value] + " · All revenue ranges · Each amount is per $100 of revenue. "
       + "Lower costs raise your margin relative to the benchmark."
       + (costs.derived ? " Calculated " + costs.derived + " from your other two entries." : "");
     const lines = $("#cost-lines");
@@ -183,6 +242,13 @@ if (dataNode) {
     $("#margin-bars").hidden = true;
     $("#margin-bars").replaceChildren();
     $("#cost-breakdown").hidden = true;
+    if (sizeRows.length) {
+      $("#size-result").hidden = true;
+      $("#size-answer").textContent = "";
+      $("#size-preview").hidden = true;
+      $("#size-preview span").textContent = "";
+      for (const item of sizeRows) item.querySelector("[data-match]").hidden = true;
+    }
     for (const selector of ["#cost-lines", "#cost-scope", "#cost-balance", "#cost-warning"])
       $(selector).replaceChildren();
   }
@@ -206,7 +272,7 @@ if (dataNode) {
         "Enter positive revenue and expenses of zero or more. Try $120,000.50 or 120000.50.";
       return;
     }
-    drawMargins(result.margin, peerMargin(areas[region.value]));
+    drawMargins(result.margin, peerMargin(areas[region.value]), revenue);
     showDrivers(revenue, costs, areas[region.value]);
     const delta = result.diff;
     const message =
@@ -219,7 +285,7 @@ if (dataNode) {
             (delta > 0 ? "above" : "below") +
             " the " +
             geos[region.value] +
-            " benchmark.";
+            " benchmark for all sizes.";
     $("#answer").textContent =
       "Your margin is " +
       pct(result.margin) +
@@ -284,10 +350,7 @@ if (dataNode) {
     const peer = peerMargin(row);
     $("#headline-margin").textContent = $("#margin").textContent = pct(peer);
     $("#margin-warning").hidden = peer === null || ![row.q[0],row.q[2]].includes("E");
-    for (const [i, item] of [
-      ...document.querySelectorAll("[data-quartile]"),
-    ].entries())
-      item.textContent = money(row.quartiles[i]);
+    drawSizeGroups(row);
     const citation = $("#cite-benchmark");
     const link = citation.querySelector("[data-cite-link]");
     citation.querySelector("[data-cite-area]").textContent = geos[region.value];
@@ -313,6 +376,7 @@ if (dataNode) {
     }
     citation.querySelector('[role="status"]').textContent = "";
     if (comparing) recalculate();
+    previewSize();
   }
   region.addEventListener("change", () => {
     const next = new URL(location.href);
@@ -347,9 +411,11 @@ if (dataNode) {
     e.preventDefault();
     comparing = true;
     recalculate(true);
+    previewSize();
   });
   form.addEventListener("input", () => {
     if (comparing) recalculate();
+    previewSize();
   });
   function restoreRegion() {
     const area = new URL(location.href).searchParams.get("area");

@@ -653,3 +653,30 @@ header { border-bottom: 4px solid #ec9862 }
 .driver span{flex-basis:100%;font-size:.87rem}
 .driver b{color:var(--navy)}
 .driver.subtotal{border-left:3px solid #d56232;padding-left:.65rem;font-size:.9rem}
+
+/* Four published groups, from least to most annual revenue. */
+#by-revenue { margin:1.5rem 0; padding-block:1rem; border-block:2px solid var(--navy); scroll-margin-top:1rem }
+#by-revenue h3 { font-size:clamp(1.45rem,3vw,2rem); margin:.35rem 0 }
+#by-revenue p { margin:.5rem 0; max-width:76ch }
+#size-groups { list-style:none; padding:0; margin:.9rem 0; font-variant-numeric:tabular-nums }
+#size-groups li { display:grid; grid-template-columns:1.65fr 1fr 1fr 1.5fr; gap:.75rem; align-items:center; padding:.75rem 1rem; border-top:1px solid var(--line); background:var(--white) }
+#size-groups li:last-child { border-bottom:1px solid var(--line) }
+#size-groups li:has([data-match]:not([hidden])) { box-shadow:inset 4px 0 #bb4a26; background:#ffe6d0 }
+#size-groups small { display:block; color:#425468; line-height:1.35; font-size:.87rem }
+#size-groups strong { display:block; overflow-wrap:anywhere }
+#size-groups .margin-track { margin:.2rem 0; height:.6rem }
+#size-groups [data-match] { color:#763214; font-weight:650; font-size:.87rem }
+#by-revenue a { display:inline-block; margin-right:1em; padding:.35rem 0 }
+#size-axis,.size-method { font-size:.93rem; color:#394d61 }
+#size-caution { color:#842d15; font-weight:600 }
+#size-result { border-left:4px solid #266687; background:#edf6fb; padding:.8rem; margin-top:1rem }
+#size-answer { margin:0 0 .3rem }
+@media(max-width:850px) {
+  #size-groups li { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; padding:.8rem }
+  #size-groups li>div:first-child, #size-groups li>div:last-child { grid-column:1 / -1 }
+  #size-groups li>div:last-child { display:grid; grid-template-columns:auto 4rem 1fr; align-items:center; gap:.5rem }
+  #size-groups li>div:last-child:has(.margin-track[hidden]) { grid-template-columns:auto 1fr }
+}
+#size-preview { background:var(--white); border-left:.25rem solid var(--link); padding:.65rem .75rem; margin:.45rem 0; font-size:.95rem }
+#size-answer,#size-preview,#size-groups { font-variant-numeric:tabular-nums }
+#size-empty { font-weight:600 }

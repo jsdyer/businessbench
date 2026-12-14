@@ -243,6 +243,41 @@ def regional_margins(profile, year):
             f'<ul class="region-list">{"".join(rows)}</ul></details>')
 
 
+def revenue_groups(profile, year):
+    row = profile["areas"]["00"]
+    edges = row["revenue_edges"]
+    items = []
+    for i, (label, sales, profit) in enumerate(zip(
+        ("Lowest 25%", "Lower middle", "Upper middle", "Highest 25%"),
+        row["quartiles"], row["quartile_profits"], strict=True
+    )):
+        low, high = edges[i:i + 2]
+        limits = f"{money(low)}–{money(high)}" if None not in (low, high) else "Range unavailable"
+        ratio = 100 * profit / sales if sales and profit is not None else None
+        net = "-" + money(-profit) if profit is not None and profit < 0 else money(profit)
+        items.append(
+            f'<li><div><small>{label}</small><strong data-limits>{limits}</strong>'
+            '<span hidden data-match>Your revenue range</span></div>'
+            f'<div><small>Mean revenue</small><strong data-quartile>{money(sales)}</strong></div>'
+            f'<div><small>Mean net profit</small><strong data-group-profit>{net}</strong></div>'
+            f'<div><small>Net margin</small><strong data-group-margin>{pct(ratio)}</strong>'
+            '<div class="margin-track" aria-hidden="true" hidden><span></span></div></div></li>'
+        )
+    return f"""<section id="by-revenue" aria-labelledby="size-heading">
+<p class="eyebrow">{year} · <span id="size-region">Canada</span> · NAICS {profile["code"]} · Annual CAD</p>
+<h3 id="size-heading">How does profit vary by business size?</h3>
+<p><b>{escape(profile["name"])}</b> · ISED groups these businesses by annual revenue. Each group contains about a quarter of the businesses.</p>
+<p id="size-overall">Net margin for all sizes · <strong>{pct(margin(row))}</strong></p>
+<p id="size-caution"{'' if 'E' in (row['q'][0], row['q'][2]) else ' hidden'}>Use caution. An industry-wide figure has grade E.</p>
+<ul id="size-groups"{' hidden' if not any(x is not None for x in row["quartiles"] + row["quartile_profits"]) else ''}>{"".join(items)}</ul>
+<p id="size-empty"{'' if all(x is None for x in row["quartiles"] + row["quartile_profits"]) else ' hidden'}>ISED has not published any group figures here.</p>
+<p class="interactive" id="size-axis"></p>
+<a class="interactive" id="size-canada" href="#by-revenue" hidden>See Canada instead</a>
+<p class="size-method">Net margin divides each group’s mean net profit by its mean revenue. Ranges use thousand-dollar cutoffs. ISED gives no separate quality grades for these group figures.</p>
+<p><a class="interactive" id="size-find" href="#revenue">Find my revenue range</a> <a href="#sources">Check the sources</a></p>
+</section>"""
+
+
 def report(p, meta, featured=False):
     year = meta["year"]
     areas = p["areas"]
@@ -267,13 +302,6 @@ def report(p, meta, featured=False):
         f'<td data-quality="{i}">{escape(ca["q"][i] or "—")}</td></tr>'
         for i, label in enumerate(LABELS)
     )
-    quartiles = "".join(
-        f'<tr><th scope="row">{label}</th><td class="amount" data-quartile>{money(value)}</td></tr>'
-        for label, value in zip(
-            ("Bottom 25%", "Lower-middle 25%", "Upper-middle 25%", "Top 25%"),
-            ca["quartiles"],
-        )
-    )
     return f"""<section class="report" id="financial-profile"><div class="report-top"><div><p class="eyebrow">{heading} · {year} · NAICS {p["code"]}</p>
 <{tag} class="industry-name">{escape(p["name"])}</{tag}><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
 <div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong></div><div class="kpi"><span>Net profit margin</span><strong id="headline-margin">{pct(margin(ca))}</strong><small id="margin-warning"{'' if margin(ca) is not None and 'E' in (ca['q'][0], ca['q'][2]) else ' hidden'}>Use with caution · grade E</small></div><div class="kpi"><span>Businesses profitable</span><strong id="profit-share">{pct(ca["profitable"])}</strong></div></div>
@@ -285,11 +313,12 @@ def report(p, meta, featured=False):
 <tr><th scope="row">Net margin</th><td data-local="margin"></td><td>{pct(margin(ca))}</td></tr>
 <tr><th scope="row">Profitable businesses</th><td data-local="profitable"></td><td>{pct(ca["profitable"])}</td></tr></tbody></table>
 <p>Canada includes this region. The gap uses unrounded margins. <a id="region-link">Link to this regional benchmark</a></p></div>
-<div class="report-links"><a class="interactive" href="#industry-find">Change industry</a><a class="interactive" href="#compare">Compare my margin</a><a id="compare-industries" href="{"./" if featured else "../../"}compare/?left={p["code"]}">Compare this industry with another</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a>{extra_links}<a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
+<div class="report-links"><a class="interactive" href="#industry-find">Change industry</a><a class="interactive" href="#compare">Compare my margin</a><a href="#by-revenue">Profit by revenue range</a><a id="compare-industries" href="{"./" if featured else "../../"}compare/?left={p["code"]}">Compare this industry with another</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a>{extra_links}<a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
 <div class="columns">
 {revenue_chart(p, year, observations)}
-<form class="compare interactive" id="compare" tabindex="-1"><p class="eyebrow">Private calculator</p><h3>Compare your margin</h3><p>Enter your own annual figures in Canadian dollars. They stay in this browser tab.</p>
+<form class="compare interactive" id="compare" tabindex="-1"><p class="eyebrow">Private calculator</p><h3>Compare your margin</h3><p>Compare with your revenue range and the whole industry. Enter annual figures in Canadian dollars. They stay in this browser tab.</p>
 <label for="revenue">Your annual revenue ($)</label><input id="revenue" type="text" autocomplete="off" inputmode="decimal" required maxlength="40" placeholder="e.g. $120,000.00">
+<p id="size-preview" hidden><span aria-live="polite"></span> <a href="#by-revenue">View ranges</a></p>
 <label for="expenses">Your total annual expenses ($)</label><input id="expenses" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="e.g. $84,000.00">
 <details id="cost-inputs"><summary>Explain my margin gap · optional</summary>
 <p>Enter either cost below to calculate the other from your total. You can also leave the total blank and enter both costs.</p>
@@ -299,9 +328,10 @@ def report(p, meta, featured=False):
 </details>
 <button type="submit">Compare my margin</button> <button type="reset" class="clear-figures">Clear my figures</button>
 <output id="answer" aria-live="polite"></output><div id="margin-bars" hidden></div>
+<div id="size-result" hidden><p id="size-answer" aria-live="polite"></p><a href="#by-revenue">See all four revenue ranges</a></div>
 <section id="cost-breakdown" aria-labelledby="cost-title" hidden>
 <p class="eyebrow">{year} · NAICS {p["code"]} · CAD</p>
-<h4 id="cost-title">What explains the gap per $100?</h4>
+<h4 id="cost-title">What explains the gap with the whole industry?</h4>
 <p id="cost-scope"></p>
 <div id="cost-lines"></div>
 <p id="cost-balance"></p>
@@ -312,13 +342,14 @@ def report(p, meta, featured=False):
 <p><a href="#annual-figures">Check benchmark figures and grades</a> · <a href="#sources">ISED sources</a></p>
 </section></form>
 </div>
+{revenue_groups(p, year)}
 {financial_citation(p, meta)}
 <p>Businesses in this profile reported <strong>$30,000 to $5 million</strong> in annual revenue.{alias}</p>
 <div id="annual-figures"><h3>What did businesses report?</h3><table><thead><tr><th scope="col">Annual item</th><th scope="col">Mean CAD</th><th scope="col">Quality</th></tr></thead><tbody>{table_rows}</tbody></table>
 <p class="line">Net profit as a share of revenue: <strong id="margin">{pct(margin(ca))}</strong>. This benchmark divides the published average profit by average revenue. Rent is already included in operating expenses.</p>
 <details><summary>What the quality grades mean</summary><p>{QUALITY}</p></details></div>
 <noscript><p>JavaScript enables the private calculator and region selector. The national figures and regional summary below are available to read.</p></noscript>
-<details><summary>Average revenue within each revenue quartile</summary><p>ISED groups businesses by revenue into four equal-sized groups. Values shown are the average within each group.</p><table><thead><tr><th>Revenue group</th><th>Mean CAD</th></tr></thead><tbody>{quartiles}</tbody></table></details>
+
 {regional_margins(p, year)}
 </section><script type="application/json" id="profile-data">{enc({"areas": areas, "geos": {k: GEO[k] for k in areas}, "flow": observations})}</script>"""
 
@@ -586,6 +617,10 @@ def build(root=ROOT):
                     "lower_middle_quartile_mean_revenue_cad",
                     "upper_middle_quartile_mean_revenue_cad",
                     "top_quartile_mean_revenue_cad",
+                    "minimum_revenue_cad", "revenue_25th_cutoff_cad", "revenue_median_cutoff_cad",
+                    "revenue_75th_cutoff_cad", "maximum_revenue_cad",
+                    "bottom_quartile_mean_profit_cad", "lower_middle_quartile_mean_profit_cad",
+                    "upper_middle_quartile_mean_profit_cad", "top_quartile_mean_profit_cad",
                 ]
             )
             for p in items:
@@ -603,6 +638,8 @@ def build(root=ROOT):
                             row["profitable"],
                             *indicators,
                             *row["quartiles"],
+                            *row["revenue_edges"],
+                            *row["quartile_profits"],
                         ]
                     )
         restaurant_counts = read(root / "data/restaurant-locations.json")

@@ -59,14 +59,57 @@ export const money = (value) =>
 export const pct = (value) =>
   value === null ? "Unavailable" : value.toFixed(1) + "%";
 
-// Both bars use one zero line, including when either or both margins are negative.
-export function marginScale(personal, peer) {
-  const low = Math.min(0, personal, peer ?? 0);
-  const high = Math.max(0, personal, peer ?? 0);
+// ISED publishes the bounds in thousands of dollars. Avoid selecting a single
+// group within one source unit of an interior boundary. The outer limits are
+// explicit eligibility rules. An unknown limit never becomes zero.
+export function sizeGroups(cohort) {
+  return cohort.quartiles.map((sales, index) => {
+    const [low, high] = cohort.revenue_edges.slice(index, index + 2);
+    const profit = cohort.quartile_profits[index];
+    const margin = sales > 0 && Number.isFinite(profit) ? 100 * profit / sales : null;
+    const range = Number.isFinite(low) && Number.isFinite(high)
+      ? money(low) + "–" + money(high) : null;
+    return {low, high, sales, profit, margin, range};
+  });
+}
+
+export function sizeMatch(groups, revenue) {
+  if (!Number.isFinite(revenue) || revenue < 30000 || revenue > 5000000)
+    return {status:"outside"};
+  if (groups.slice(1).some(g => Number.isFinite(g.low) && Math.abs(g.low - revenue) < 1000))
+    return {status:"boundary"};
+  const index = groups.findIndex(g => g.range && revenue >= g.low && revenue <= g.high);
+  if (index === -1) return {status:"missing"};
+  return {status:"inside", index, group:groups[index]};
+}
+
+export function sizeExplanation(match, personal) {
+  if (match.status === "boundary")
+    return "Your revenue is within $1,000 of a rounded cutoff. Check the neighbouring ranges below.";
+  if (match.status === "missing")
+    return "The published limits are incomplete for your revenue. We cannot match a group.";
+  if (match.status === "outside") return "";
+  const {margin, range} = match.group;
+  if (margin === null) return "The margin for the " + range + " group is unavailable.";
+  const statement = "Businesses with " + range + " in revenue had a net margin of " + pct(margin) + ".";
+  if (!Number.isFinite(personal)) return statement;
+  const delta = personal - margin;
+  const gap = Math.abs(delta) < .05 ? "Your margin is within 0.05 percentage points of this group."
+    : "Your margin is " + Math.abs(delta).toFixed(1) + " percentage " +
+      (Math.abs(delta).toFixed(1) === "1.0" ? "point " : "points ") +
+      (delta > 0 ? "above" : "below") + " this group.";
+  return statement + " " + gap;
+}
+
+// All bars use one zero line, including when some or all margins are negative.
+export function marginScale(...values) {
+  const present = values.filter(Number.isFinite);
+  const low = Math.min(0, ...present);
+  const high = Math.max(0, ...present);
   const span = high - low || 1;
   return {
     zero: -low * 100 / span || 0,
-    bars: [personal, peer].map(value => value === null ? null : ({
+    bars: values.map(value => value === null ? null : ({
       start: (Math.min(value, 0) - low) * 100 / span,
       width: Math.abs(value) * 100 / span,
     })),
