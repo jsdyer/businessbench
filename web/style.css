@@ -639,3 +639,17 @@ header { border-bottom: 4px solid #ec9862 }
  .choices {grid-template-columns:minmax(0,1fr)}
  #duo-result :is(th,td) {padding:.5rem .2rem;font-size:.9rem}
 }
+
+#cost-inputs{margin:.9rem 0 .3rem;padding-top:.8rem}
+#cost-inputs p,#cost-breakdown p{font-size:.93rem;line-height:1.45}
+#cost-inputs[open]{margin-bottom:1rem}
+.compare .clear-figures{background:transparent;color:var(--link);text-decoration:underline;text-underline-offset:.18em;padding:.5rem}
+#cost-breakdown{margin-top:1.1rem;background:var(--white);border-top:3px solid var(--navy);padding:.85rem}
+#cost-breakdown h4{font-size:1.1rem;margin:0 0 .5rem}
+#cost-breakdown p:last-child{margin-bottom:0}
+#cost-warning{font-weight:bold;color:#742a11}
+.driver{display:flex;flex-wrap:wrap;justify-content:space-between;padding:.65rem 0;gap:.28rem .6rem;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.driver>*{min-width:0}
+.driver span{flex-basis:100%;font-size:.87rem}
+.driver b{color:var(--navy)}
+.driver.subtotal{border-left:3px solid #d56232;padding-left:.65rem;font-size:.9rem}

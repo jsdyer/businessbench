@@ -96,3 +96,40 @@ test("industry comparisons keep losses, zeros, missing inputs and grade E distin
   assert.match(industryGap(row(0),row(-10,"E")),/higher by \$1.00.*caution/);
   assert.match(industryGap(row(5),undefined),/needs published/);
 });
+
+import {expenseInputs, marginDrivers} from "../web/model.mjs";
+test("cost splits distinguish empty, zero and inferred figures and reconcile cents", () => {
+  assert.deepEqual(expenseInputs({total:"0"}), {total:0});
+  assert.deepEqual(expenseInputs({total:"0.30", sales:"0.10", operating:"0.20"}), {
+    total:.3, sales:.1, operating:.2, rent:null, derived:""
+  });
+  assert.equal(expenseInputs({total:"$84,000", operating:"54 000"}).sales, 30000);
+  assert.equal(expenseInputs({total:"84,000", sales:"0"}).operating, 84000);
+  assert.equal(expenseInputs({operating:"54,000", sales:"30000", rent:"12000"}).total, 84000);
+  for(const inputs of [
+    {total:"20", sales:"12", operating:"10"}, {total:"20", rent:"5"},
+    {total:"20", operating:"21"}, {total:"20", sales:"10", rent:"11"},
+    {total:"20", sales:"-5"}, {operating:"12"}, {sales:"X", operating:"0"}
+  ]) assert.ok(expenseInputs(inputs).error);
+});
+test("cost mix explains equal margins without counting rent or rounding twice", () => {
+  const peer = {mean:[1000,801,200,350,451,100],q:["A","A","C","B","D","E"]};
+  const a = expenseInputs({sales:"30000", operating:"54000", rent:"12000"});
+  const b = expenseInputs({sales:"36000", operating:"48000", rent:"8000"});
+  const x = marginDrivers(120000,a,peer), y = marginDrivers(120000,b,peer);
+  assert.equal(x.gap,10);assert.equal(x.gap,y.gap);
+  assert.equal(x.goods.effect-y.goods.effect,5);
+  assert.equal(y.overhead.effect-x.overhead.effect,5);
+  assert.equal(x.lease.personal,10);assert.equal(x.lease.caution,true);assert.equal(x.caution,false);
+  assert.ok(Math.abs(x.residual + .1)<1e-10);
+  for(const d of [x,y])assert.ok(Math.abs(d.goods.effect+d.overhead.effect+d.residual-d.gap)<1e-10);
+  assert.equal(marginDrivers(120000,expenseInputs({total:"84000"}),peer),null);
+  peer.mean[4]=null;
+  const z=marginDrivers(120000,a,peer);
+  assert.equal(z.overhead.effect,null);assert.equal(z.residual,null);assert.equal(z.gap,10);
+  peer.q[0]="E";
+  const weak=marginDrivers(120000,a,peer);
+  assert.ok(weak.caution && weak.goods.caution && weak.lease.caution);
+  peer.mean[0]=0;
+  assert.equal(marginDrivers(120000,a,peer).gap,null);
+});

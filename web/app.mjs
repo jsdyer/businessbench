@@ -1,4 +1,4 @@
-import { gapText, amount, comparison, marginScale, matching, industryText, industryMatches, money, pct } from "./model.mjs";
+import { expenseInputs, marginDrivers, gapText, amount, comparison, marginScale, matching, industryText, industryMatches, money, pct } from "./model.mjs";
 const $ = (selector) => document.querySelector(selector);
 const root = document.body.dataset.root;
 const finder = $("#industry-find");
@@ -139,24 +139,75 @@ if (dataNode) {
     panel.append(note);
     panel.hidden = false;
   }
-  function recalculate() {
+  function showDrivers(revenue, costs, group) {
+    const drivers = marginDrivers(revenue, costs, group);
+    if (!drivers) return;
+    const dollars = (n, signed = false) => {
+      if (n === null) return "Unavailable";
+      const sign = Math.abs(n) < 0.005 ? "" : n < 0 ? "−" : signed ? "+" : "";
+      return sign + "$" + Math.abs(n).toLocaleString("en-CA", {minimumFractionDigits:2,maximumFractionDigits:2});
+    };
+    $("#cost-scope").textContent = geos[region.value] + " · Each amount is per $100 of revenue. "
+      + "Lower costs raise your margin relative to the benchmark."
+      + (costs.derived ? " Calculated " + costs.derived + " from your other two entries." : "");
+    const lines = $("#cost-lines");
+    for (const [title, row, subtotal] of [
+      ["Cost of sales", drivers.goods, false],
+      ["Operating expenses", drivers.overhead, false],
+      ["Rent included above", drivers.lease, true],
+    ]) {
+      const line = document.createElement("div");
+      line.className = subtotal ? "driver subtotal" : "driver";
+      const name = document.createElement("strong");
+      name.textContent = title;
+      const effect = document.createElement("b");
+      effect.textContent = subtotal ? "Subtotal only" : dollars(row.effect, true);
+      const amounts = document.createElement("span");
+      amounts.textContent = "You " + (row.personal === null ? "· not entered" : dollars(row.personal))
+        + " · Benchmark " + dollars(row.published)
+        + (row.caution ? " · Grade E, use caution" : "");
+      line.append(name, effect, amounts);
+      lines.append(line);
+    }
+    const summary = $("#cost-balance");
+    summary.textContent = drivers.residual === null
+      ? "A benchmark input is unavailable. The missing contribution and balance cannot be calculated."
+      : "Benchmark balance " + dollars(drivers.residual, true)
+        + ". Including this balance, your profit gap is " + dollars(drivers.gap, true) + " per $100.";
+    $("#cost-warning").textContent = drivers.caution
+      ? "Use caution. A benchmark cost, revenue or profit figure has quality grade E." : "";
+    $("#cost-breakdown").hidden = false;
+  }
+  function clearResult() {
+    $("#answer").textContent = "";
     $("#margin-bars").hidden = true;
     $("#margin-bars").replaceChildren();
-    if (!form.checkValidity()) {
-      $("#answer").textContent = "";
+    $("#cost-breakdown").hidden = true;
+    for (const selector of ["#cost-lines", "#cost-scope", "#cost-balance", "#cost-warning"])
+      $(selector).replaceChildren();
+  }
+  function recalculate(submitted = false) {
+    clearResult();
+    if (!form.checkValidity()) return;
+    const revenue = amount($("#revenue").value);
+    const raw = {
+      total: $("#expenses").value, sales: $("#cost-sales").value,
+      operating: $("#operating").value, rent: $("#rent-subtotal").value,
+    };
+    const costs = expenseInputs(raw);
+    if (costs.error) {
+      // Clearing a previously valid comparison also clears the stale result.
+      if (submitted || Object.values(raw).some(value => value.trim())) $("#answer").textContent = costs.error;
       return;
     }
-    const result = comparison(
-      amount($("#revenue").value),
-      amount($("#expenses").value),
-      areas[region.value],
-    );
+    const result = comparison(revenue, costs.total, areas[region.value]);
     if (!result) {
       $("#answer").textContent =
         "Enter positive revenue and expenses of zero or more. Try $120,000.50 or 120000.50.";
       return;
     }
     drawMargins(result.margin, peerMargin(areas[region.value]));
+    showDrivers(revenue, costs, areas[region.value]);
     const delta = result.diff;
     const message =
       delta === null
@@ -288,10 +339,14 @@ if (dataNode) {
     region.focus({ preventScroll: true });
     $("#financial-profile").scrollIntoView();
   });
+  form.addEventListener("reset", () => {
+    comparing = false;
+    clearResult();
+  });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     comparing = true;
-    recalculate();
+    recalculate(true);
   });
   form.addEventListener("input", () => {
     if (comparing) recalculate();

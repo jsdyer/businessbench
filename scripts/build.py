@@ -290,8 +290,27 @@ def report(p, meta, featured=False):
 {revenue_chart(p, year, observations)}
 <form class="compare interactive" id="compare" tabindex="-1"><p class="eyebrow">Private calculator</p><h3>Compare your margin</h3><p>Enter your own annual figures in Canadian dollars. They stay in this browser tab.</p>
 <label for="revenue">Your annual revenue ($)</label><input id="revenue" type="text" autocomplete="off" inputmode="decimal" required maxlength="40" placeholder="e.g. $120,000.00">
-<label for="expenses">Your total annual expenses ($)</label><input id="expenses" type="text" autocomplete="off" inputmode="decimal" required maxlength="40" placeholder="e.g. $84,000.00">
-<button type="submit">Compare my margin</button><output id="answer" aria-live="polite"></output><div id="margin-bars" hidden></div></form>
+<label for="expenses">Your total annual expenses ($)</label><input id="expenses" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="e.g. $84,000.00">
+<details id="cost-inputs"><summary>Explain my margin gap · optional</summary>
+<p>Enter either cost below to calculate the other from your total. You can also leave the total blank and enter both costs.</p>
+<label for="cost-sales">Annual cost of sales ($)</label><input id="cost-sales" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="e.g. 30,000">
+<label for="operating">Annual operating expenses ($)</label><input id="operating" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="e.g. 54,000">
+<label for="rent-subtotal">Of that, rent ($) · optional</label><input id="rent-subtotal" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="Included in operating expenses">
+</details>
+<button type="submit">Compare my margin</button> <button type="reset" class="clear-figures">Clear my figures</button>
+<output id="answer" aria-live="polite"></output><div id="margin-bars" hidden></div>
+<section id="cost-breakdown" aria-labelledby="cost-title" hidden>
+<p class="eyebrow">{year} · NAICS {p["code"]} · CAD</p>
+<h4 id="cost-title">What explains the gap per $100?</h4>
+<p id="cost-scope"></p>
+<div id="cost-lines"></div>
+<p id="cost-balance"></p>
+<p id="cost-warning"></p>
+<details><summary>How the gap adds up</summary>
+<p>For each cost, subtract your cost per $100 from the benchmark’s. Add the two differences and the balance. Rent is already included in operating expenses.</p>
+<p>The balance is $100 minus the benchmark’s cost of sales, operating expenses and net profit per $100. ISED rounds each estimate separately, which can leave a small difference.</p></details>
+<p><a href="#annual-figures">Check benchmark figures and grades</a> · <a href="#sources">ISED sources</a></p>
+</section></form>
 </div>
 {financial_citation(p, meta)}
 <p>Businesses in this profile reported <strong>$30,000 to $5 million</strong> in annual revenue.{alias}</p>

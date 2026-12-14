@@ -111,3 +111,53 @@ export function industryGap(left,right) {
   return "For every $100 in revenue, net profit in the first industry was "+
     (delta>0?"higher":"lower")+" by "+gap+"."+note;
 }
+
+// Parts may be supplied instead of the total. Compare integer cents so that
+// inputs like 0.10 + 0.20 do not create a false mismatch.
+export function expenseInputs({total = "", sales = "", operating = "", rent = ""}) {
+  const cents = value => value.trim() === "" ? null : Math.round(100 * amount(value));
+  let [sum, cost, op, lease] = [total, sales, operating, rent].map(cents);
+  if ([sum, cost, op, lease].some(x => x !== null && !Number.isSafeInteger(x)))
+    return {error: "Use nonnegative dollar amounts with up to two decimal places."};
+  if (sum === null) {
+    if (cost === null || op === null)
+      return {error: "Enter total expenses, or enter both cost of sales and operating expenses."};
+    sum = cost + op;
+    if (!Number.isSafeInteger(sum)) return {error: "The combined expenses are too large."};
+  }
+  if (cost === null && op === null && lease === null) return {total: sum / 100};
+  if (cost === null && op === null)
+    return {error: "Add cost of sales or operating expenses to show where rent fits."};
+  const derived = cost === null ? "cost of sales" : op === null ? "operating expenses"
+    : total.trim() === "" ? "total expenses" : "";
+  cost ??= sum - op;
+  op ??= sum - cost;
+  if (cost < 0 || op < 0 || cost + op !== sum)
+    return {error: "Cost of sales plus operating expenses must equal total expenses. Leave one of those three amounts blank to calculate it."};
+  if (lease !== null && lease > op)
+    return {error: "Rent is already part of operating expenses and cannot exceed them."};
+  return {total:sum/100, sales:cost/100, operating:op/100, rent:lease === null ? null : lease/100, derived};
+}
+
+export function marginDrivers(revenue, costs, group) {
+  if (![revenue, costs.sales, costs.operating].every(Number.isFinite) || revenue <= 0) return null;
+  const [base,,profit,sales,operating,rent] = group.mean;
+  const benchmark = n => Number.isFinite(base) && base > 0 && Number.isFinite(n) ? 100 * n / base : null;
+  const line = (value, peer, index) => {
+    const personal = value === null ? null : 100 * value / revenue;
+    const published = benchmark(peer);
+    const caution = [group.q[0], group.q[index]].includes("E");
+    return {personal, published, caution,
+      effect: personal === null || published === null ? null : published - personal};
+  };
+  const goods = line(costs.sales, sales, 3);
+  const overhead = line(costs.operating, operating, 4);
+  const lease = line(costs.rent, rent, 5);
+  const net = benchmark(profit);
+  // The reported profit has its own rounding. Never add the rent subtotal.
+  const gap = net === null ? null : 100 * (revenue - costs.total) / revenue - net;
+  const residual = [net, goods.published, overhead.published].every(Number.isFinite)
+    ? 100 - net - goods.published - overhead.published : null;
+  return {goods, overhead, lease, residual, gap,
+    caution: [0,2,3,4].some(i => group.q[i] === "E")};
+}
