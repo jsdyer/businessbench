@@ -1,3 +1,4 @@
+import {setupHistory} from "./rent-history.mjs";
 import { overallExplanation, annualComparison, sizeGroups, sizeMatch, sizeExplanation, expenseInputs, marginDrivers, gapText, amount, comparison, marginScale, matching, industryText, industryMatches, money, pct } from "./model.mjs";
 const $ = (selector) => document.querySelector(selector);
 const root = document.body.dataset.root;
@@ -127,12 +128,42 @@ if (filter) {
 }
 const dataNode = $("#profile-data");
 if (dataNode) {
-  const { areas, geos, flow, places = {} } = JSON.parse(dataNode.textContent);
+  const { code, name, areas, geos, flow, places = {} } = JSON.parse(dataNode.textContent);
   const region = $("#region"),
     form = $("#compare");
   const url = new URL(location.href);
   if (Object.hasOwn(areas, url.searchParams.get("area")))
     region.value = url.searchParams.get("area");
+  // Load only this sector and only when the comparison is opened.
+  const lease = $("#lease");
+  let loading, showHistory;
+  async function showLease() {
+    if (!lease.open) return;
+    if (!showHistory) {
+      $("#lease-loading").textContent = "Checking annual benchmarks…";
+      try {
+        loading ??= fetch(root + "data/rent-editions.json").then(response => {
+          if (!response.ok) throw Error();
+          return response.json();
+        });
+        const editions = await loading;
+        showHistory ??= setupHistory(editions, geos, {root, inline:true});
+        $("#lease-loading").textContent = "";
+      } catch {
+        loading = null;
+        $("#lease-loading").textContent = "Annual figures are unavailable. Close and reopen to retry.";
+        return;
+      }
+    }
+    await showHistory({code, name}, region.value);
+  }
+  function openLease() {
+    if (location.hash === "#lease") lease.open = true;
+  }
+  lease.addEventListener("toggle", showLease);
+  window.addEventListener("hashchange", openLease);
+  document.querySelector('a[href="#lease"]').addEventListener("click", () => {lease.open = true;});
+  openLease();
   let comparing = false;
   function peerMargin(row) {
     return row.mean[2] === null || !row.mean[0] ? null : 100 * row.mean[2] / row.mean[0];
@@ -158,7 +189,7 @@ if (dataNode) {
       : "ISED does not report enough detail to calculate margins by revenue here.";
     sizeRows.forEach((item, i) => {
       const group = groups[i];
-      item.querySelector("[data-limits]").textContent = group.range ?? "Range unavailable";
+      item.querySelector("[data-limits]").textContent = (group.range ?? "Range unavailable") + (group.withheld ? " · Mean outside range" : "");
       item.querySelector("[data-quartile]").textContent = money(group.sales);
       item.querySelector("[data-group-profit]").textContent = money(group.profit);
       item.querySelector("[data-group-margin]").textContent = pct(group.margin);
@@ -377,6 +408,7 @@ if (dataNode) {
     }
   }
   function update() {
+    showLease();
     $("#calc-place").textContent = geos[region.value];
     const choice = places[region.value];
     if ($("#local-counts")) {
@@ -486,6 +518,7 @@ if (dataNode) {
     $("#answer").scrollIntoView({block:"center"});
   });
   form.addEventListener("reset", () => {
+    $("#history-reset").click();
     comparing = false;
     exampleFields.clear();
     $("#demo-label").hidden = true;

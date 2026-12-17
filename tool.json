@@ -1,9 +1,9 @@
 {
   "id": "businessbench",
   "title": "Business Bench",
-  "description": "Compare your annual revenue, expenses and profit margin with published Canadian small-business financial benchmarks by industry and region. See how a rent change affects profit.",
+  "description": "Compare your margin with Canadian small businesses by industry and region. Test monthly rent against historical costs and an annual profit goal.",
   "category": "money",
-  "tags": ["small business", "NAICS", "ISED", "profit margin", "Canada", "expenses", "financial benchmarks", "commercial rent", "break-even"],
+  "tags": ["small business", "NAICS", "ISED", "profit margin", "Canada", "expenses", "financial benchmarks", "commercial rent", "break-even", "lease", "profit goal"],
   "icon": "chart-candlestick",
   "url": "/businessbench/",
   "source": "https://github.com/jsdyer/businessbench",

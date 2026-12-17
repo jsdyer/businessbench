@@ -6,6 +6,14 @@ import re
 from collectors.rent_history import validate
 
 
+def inconsistent_bands(edges, means):
+    """Flag a published mean outside its own limits, allowing for source rounding."""
+    return [i for i, value in enumerate(means)
+            if value is not None and
+            ((edges[i] is not None and value < edges[i] - 1000)
+             or (edges[i + 1] is not None and value > edges[i + 1] + 1000))]
+
+
 def prepare(root, profiles, meta, places):
     links = json.loads((root/'config/rent-history.json').read_text())
     editions, shards = [], {}
@@ -20,6 +28,8 @@ def prepare(root, profiles, meta, places):
         summary = {k:data[k] for k in ('year','source','checked_at','matched','records')}
         summary['recovered_descriptors'] = len(data['recovered'])
         summary['invalid_means_excluded'] = len(data['excluded'])
+        summary['invalid_limits_excluded'] = len(data.get('excluded_bounds', []))
+        summary['profile_bands_withheld'] = 0
         editions.append(summary)
         counts = links['counts'].get(str(year))
         for code, profile in profiles.items():
@@ -36,6 +46,14 @@ def prepare(root, profiles, meta, places):
                     if (row['bounds'] != current['revenue_edges'] or row['sales'] != current['quartiles']
                             or row['profit'] != current['quartile_profits']):
                         raise ValueError(f'Current edition disagrees with history for {code} in {area}')
+                # Reconcile raw values first. Suppress only the contradictory
+                # quartile in the published files. Never edit source snapshots.
+                bad = inconsistent_bands(row['bounds'], row['sales'])
+                summary['profile_bands_withheld'] += len(bad)
+                if bad:
+                    row['withheld'] = bad
+                    for field in ('sales', 'profit', 'wages', 'labour', 'rent'):
+                        row[field] = [None if i in bad else x for i, x in enumerate(row[field])]
                 if (counts and area in counts['coverage'].get(code[:4],[])
                         and area in places.get(code,{}).get('choices',{})):
                     place = places[code]['choices'][area]
@@ -44,6 +62,21 @@ def prepare(root, profiles, meta, places):
                     row['counts'] = re.sub(r'edition=\d+', 'edition='+counts['edition'], place['url'])
                     row['cities'] = place['title']
                 entry['years'][year][area] = row
-    if not editions or editions[0]['year'] != meta['year'] or not {2021,2022,2023,2024} <= {v['year'] for v in editions}:
+    if not editions or [e['year'] for e in editions] != list(range(meta['year'], 2017, -1)):
         raise ValueError('Missing rent history edition')
     return editions,shards
+
+
+def mask_profile_bands(profiles):
+    # Apply the same rule to the profile, margin calculator and CSV, including
+    # profiles with no historical match. Run after the independent raw join.
+    total = 0
+    for profile in profiles.values():
+        for row in profile['areas'].values():
+            bad = inconsistent_bands(row['revenue_edges'], row['quartiles'])
+            if bad:
+                total += len(bad)
+                row['withheld'] = bad
+                for i in bad:
+                    row['quartiles'][i] = row['quartile_profits'][i] = None
+    return total

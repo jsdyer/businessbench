@@ -78,7 +78,7 @@ export function sizeGroups(cohort) {
     const margin = sales > 0 && Number.isFinite(profit) ? 100 * profit / sales : null;
     const range = Number.isFinite(low) && Number.isFinite(high)
       ? money(low) + "–" + money(high) : null;
-    return {low, high, sales, profit, margin, range};
+    return {low, high, sales, profit, margin, range, withheld:cohort.withheld?.includes(index)};
   });
 }
 
@@ -99,6 +99,7 @@ export function sizeExplanation(match, personal) {
     return "The published limits are incomplete for your revenue. We cannot match a group.";
   if (match.status === "outside") return "";
   const {margin, range} = match.group;
+  if (match.group.withheld) return "The reported mean revenue falls outside this range. We have withheld this group’s figures.";
   if (margin === null) return "The margin for the " + range + " group is unavailable.";
   const statement = "Businesses with " + range + " in revenue had a net margin of " + pct(margin) + ".";
   if (!Number.isFinite(personal)) return statement;

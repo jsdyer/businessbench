@@ -104,7 +104,11 @@ class PublishedBenchmarks(unittest.TestCase):
     def test_rent_history_matches_codes_bands_and_december_locations(self):
         profiles=json.loads((self.site/'data/rent-history/72.json').read_text())
         groups=profiles['722511']['years']
-        self.assertTrue({'2021','2022','2023','2024'} <= set(groups))
+        self.assertTrue({str(x) for x in range(2018,2025)} <= set(groups))
+        self.assertEqual(groups['2018']['59']['bounds'],[30000,233000,511000,1065000,5000000])
+        self.assertEqual(groups['2019']['59']['rent'][2],73000)
+        self.assertEqual(groups['2020']['59']['profit'][2],15800)
+        self.assertNotIn('counts',groups['2020']['59'])
         self.assertEqual(groups['2021']['00']['bounds'][2],421000)
         self.assertEqual(groups['2024']['00']['bounds'][2],587000)
         self.assertEqual(groups['2024']['00']['profit'][2],14400)
@@ -130,6 +134,48 @@ class PublishedBenchmarks(unittest.TestCase):
         snapshot['groups']['722511']['areas']['00']['sales'].pop()
         with self.assertRaisesRegex(ValueError,'Invalid annual benchmark'):
             validate(snapshot)
+
+    def test_annual_descriptor_duplicates_are_narrowly_scoped(self):
+        from collectors.rent_history import descriptors
+        with tempfile.TemporaryDirectory() as tmp:
+            names = Path(tmp)/'names'
+            header = 'naics code,description english,description french,year\n'
+            rows = '31-33,Manufacturing,,2019\n31-33,manufacturing,,2019\n'
+            names.write_text(header + rows)
+            self.assertEqual(descriptors(names,2019),{'31-33':'Manufacturing'})
+            for extra in ['31-33,manufacturing,,2019\n','31-33,mining,,2019\n',
+                          '11,Test,,2019\n11,Test,,2019\n']:
+                names.write_text(header + rows + extra)
+                with self.assertRaisesRegex(ValueError,'descriptor'):
+                    descriptors(names,2019)
+
+    def test_audited_rejections_and_group_means(self):
+        from collectors.rent_history import validate
+        from history import inconsistent_bands
+        snapshot = json.loads(gzip.decompress((ROOT/'data/rent-history/2019.json.gz').read_bytes()))
+        validate(snapshot)
+        self.assertEqual(len(snapshot['excluded_bounds']),203)
+        snapshot['excluded_bounds'][0][2] = '12345'
+        with self.assertRaisesRegex(ValueError,'Unreviewed'):
+            validate(snapshot)
+        self.assertEqual(inconsistent_bands([30000,60000,None,150000,5000000],
+                                            [61000,58999,152000,None]),[1,2])
+        status=json.loads((self.site/'data/status.json').read_text())
+        editions=json.loads((self.site/'data/rent-editions.json').read_text())
+        self.assertEqual(status['rent_history'],editions)
+        self.assertEqual([e['year'] for e in editions],list(range(self.meta['year'],2017,-1)))
+        if self.meta['year']==2024:
+            self.assertEqual(editions[0]['profile_bands_withheld'],45)
+            row=json.loads((self.site/'data/rent-history/51.json').read_text())['513']['years']['2024']['00']
+            self.assertEqual(row['withheld'],[0])
+            self.assertIsNone(row['sales'][0])
+            self.assertIsNone(row['profit'][0])
+            self.assertIsNotNone(row['sales'][1])
+            self.assertIn('Mean outside range',(self.site/'records/513/index.html').read_text())
+            with (self.site/'data/benchmarks.csv').open(newline='') as f:
+                result=next(r for r in csv.DictReader(f) if r['naics']=='513' and r['geography']=='Canada')
+                self.assertEqual(result['bottom_quartile_mean_revenue_cad'],'')
+                self.assertEqual(result['bottom_quartile_mean_profit_cad'],'')
 
     def test_local_examples_use_reviewed_groups_and_the_selected_region(self):
         data = json.loads((ROOT / "config/main-street.json").read_text())

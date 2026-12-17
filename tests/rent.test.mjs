@@ -47,3 +47,28 @@ test('rounded limits, suppression, invalid means and missing regions stay distin
   assert.equal(estimate({...annual,sales:[60000,900000,0,0]},150000,0).status,'unreliable');
   assert.equal(estimate({...annual,wages:[100,null,0,0]},150000,0).payroll,null);
 });
+
+import {leaseSummary,returnToTowns} from '../web/rent-history.mjs';
+test('annual target is subtracted once, monthly ceiling rounds down and gaps stay out',()=>{
+  const rows=[
+    {ed:{year:2024},model:estimate(annual,250000,40000)},
+    {ed:{year:2023},model:estimate(null,250000,40000)},
+    {ed:{year:2022},model:estimate({...annual,rent:[0,0,30000,0]},250000,40000)},
+  ];
+  assert.deepEqual(leaseSummary(rows,5000),{met:2,matched:2,monthly:3333,year:2024});
+  assert.equal(leaseSummary(rows,5001).met,1);
+  assert.equal(leaseSummary(rows,45001).monthly,null);
+  assert.equal(leaseSummary([],0),null);
+  assert.equal(leaseSummary(rows,-1),null);
+});
+test('return to a known employer count edition with two distinct local IDs only',()=>{
+  const q=new URLSearchParams('edition=33100663&a=5915001&b=5915002&rent=98970');
+  assert.deepEqual(returnToTowns(q,'7225','59'),{label:'Dec 2022',
+    url:'https://coolcode.ca/mainstreetcensus/?edition=33100663&industry=7225&a=5915001&b=5915002#result'});
+  assert.equal(returnToTowns(q,'722511','59'),null);
+  assert.equal(returnToTowns(q,'7225','35'),null);
+  q.set('edition','00000000');
+  assert.equal(returnToTowns(q,'7225','59'),null);
+  q.set('edition','33101176');q.set('b','5915001');
+  assert.equal(returnToTowns(q,'7225','59'),null);
+});

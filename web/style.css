@@ -755,3 +755,45 @@ header { border-bottom: 4px solid #ec9862 }
 
 #rent-history #history-related {margin-block:1rem}
 @media(min-width:650px){#history-cards .band {min-height:2.7rem}}
+
+#lease {margin-block:1rem;background:#eef4f4;border:1px solid var(--line);border-radius:.7rem;padding:.85rem;scroll-margin-top:1rem}
+#lease > summary {font-size:1.12rem;color:var(--navy)}
+#lease #rent-history {margin:1rem 0 0}
+#lease p:empty, #history-return:empty {display:none}
+.history-inputs {grid-template-columns:repeat(4,minmax(0,1fr))}
+.history-inputs input,.history-inputs select {display:block;width:100%;min-width:0;margin-top:.3rem;font-variant-numeric:tabular-nums}
+.lease-slider {display:block;margin-top:.9rem}
+#history-slider {display:block;width:100%;min-width:0}
+#history-chart {font-variant-numeric:tabular-nums}
+.year-result {display:grid;grid-template-columns:3rem 1fr 10rem;align-items:center;gap:.55rem;padding:.45rem 0;border-bottom:1px solid var(--line)}
+.year-result > :last-child {text-align:right}
+.year-result small {display:block}
+.year-result .no-model {grid-column:2/-1}
+.year-track {display:block;background:#e7edef;position:relative;height:.85rem;border-radius:4px;overflow:hidden}
+.year-track::after {content:"";position:absolute;inset-block:0;width:2px;left:50%;background:var(--navy)}
+.year-track i {display:block;position:absolute;height:100%;background:#136144}
+.year-track .loss {background:#ab4120}
+@media (max-width:800px) {
+  .history-inputs {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #lease {padding:.65rem}
+  #lease #rent-history {padding:.7rem}
+}
+@media(max-width:540px) {
+  .year-result {grid-template-columns:auto 1fr;gap:.35rem}
+  .year-track {grid-column:1/-1;grid-row:2}
+  .history-inputs {gap:.65rem}
+  .history-inputs input,.history-inputs select {padding:.5rem;font-size:1rem}
+  #lease #history-cards article {padding:.6rem}
+}
+#history-chart .year-result button {color:#104b77;text-decoration:underline;background:transparent;padding:.45rem 0;min-height:40px;border:none;text-align:left}
+#history-result small,#history-result strong {display:block}
+#history-result strong {font-size:1.1rem;margin:.3rem 0}
+#rent-history #history-result {font-weight:400}
+#history-breakdown > summary,#use-figures {margin-bottom:.8rem}
+#history-cards article:focus {outline:3px solid #ad4023}
+@media(max-width:540px) {
+  .history-inputs select {padding:.4rem .1rem}
+  #lease #history-heading {font-size:1.38rem}
+  #lease #history-result {padding:.75rem}
+  #rent-history .history-actions {gap:.45rem}
+}

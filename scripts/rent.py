@@ -78,26 +78,7 @@ def page(profiles, meta, examples):
 <p id="rent-limit"></p></div>
 <a id="rent-profile">See all financial figures</a> · <a id="rent-share">Link to this example</a>
 </div></div></section>
-<section id="rent-history" hidden aria-labelledby="history-heading">
-<p class="eyebrow" id="history-industry"></p>
-<h2 id="history-heading">Would the same rent have worked in other years?</h2>
-<p>Start with example amounts or enter your own. Each year estimates profit using the costs of businesses in the matching sales range. The same sales and rent apply to every year. <a href="#rent-lab">Change industry or region</a></p>
-<div class="history-inputs">
-<label>Annual sales ($)<input inputmode="numeric" autocomplete="off" id="history-sales" value="750000" maxlength="16"></label>
-<label>Annual rent ($)<input inputmode="numeric" autocomplete="off" id="history-rent" value="85000" maxlength="16"></label>
-<label>Try a different rent <span id="history-value"></span><input type="range" id="history-slider" min="0" max="200000" step="1" value="85000"></label>
-</div>
-<div class="history-actions"><button id="history-reset" type="button">Reset example</button><a id="history-share">Link to this industry and region</a></div>
-<p id="history-result" role="status"></p>
-<p>Each year is a separate estimate in that year’s dollars. Industry definitions and methods can change.</p>
-<div id="history-cards"></div>
-<p id="history-related"></p>
-<details><summary>How to read these estimates</summary>
-<p>Break-even rent is the annual amount left after other costs. We add each group’s mean rent back to mean net profit, divide by mean revenue and apply that share to your sales. We subtract your proposed rent once. Displayed dollar amounts are rounded. A small difference could be due to rounding.</p>
-<p>Each benchmark uses the same industry code, matching industry name and region. Sales select a new revenue group each year. We skip gaps and values within $1,000 of an interior threshold. A missing record never becomes a national estimate.</p>
-<p>These are separate examples in each year’s dollars. ISED cautions that methods can change across editions. Business mix, industry definitions and the value of a dollar can change too. These estimates cannot establish what a particular business earned.</p>
-<p>The payroll comparison combines two published cost lines, wages and benefits plus labour and commissions. Some commissions may go to outside workers. The source gives quality grades for industry totals only. Your figures stay in this tab and are omitted from every link.</p>
-</details></section>
+{historical()}
 <section class="rent-table"><h2>What if rent rose 30% across Canada?</h2>
 <p>This table always uses the national {year} averages and a 30% increase. Open an industry for the full report.</p>
 <table><caption>Annual dollars per business, rounded</caption><thead><tr><th>Industry</th><th>Rent</th><th>Net profit</th><th>After rise</th></tr></thead><tbody>{links}</tbody></table></section>
@@ -109,3 +90,37 @@ def page(profiles, meta, examples):
 <p><a href="{escape(meta['source'])}">ISED Financial Performance Data</a> · <a href="{escape(r['expenses'])}">Official expenses CSV</a> · <a href="{escape(r['dictionary'])}">Data dictionary</a> · <a href="../data/benchmarks.csv">Business Bench CSV</a> · <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a></p>
 <p>The calculator runs in your browser. Example links include the industry, region and rent change.</p></section></div>
 <script type="module" src="../rent.mjs"></script>'''
+
+
+def historical(inline=False):
+    jump = ('<a href="#region">Change region</a>' if inline else
+            '<a href="#rent-lab">Change industry or region</a>')
+    copy = ('<button id="use-figures" type="button">Copy sales and rent from above</button>'
+            '<p id="copy-note" role="status"></p>' if inline else '')
+    return f"""<section id="rent-history" hidden aria-labelledby="history-heading">
+<p class="eyebrow" id="history-industry"></p>
+<h2 id="history-heading">{'Test the same lease across years' if inline else 'Would the same rent have worked in other years?'}</h2>
+<p>Try the example or enter your own figures in CAD. We use costs from businesses with similar sales each year. Your figures stay here. {jump}</p>
+{copy}
+<p id="history-return"></p>
+
+<div class="history-inputs">
+<label>Annual sales ($)<input inputmode="decimal" autocomplete="off" id="history-sales" value="750000" maxlength="16"></label>
+<label>Rent ($)<input inputmode="decimal" autocomplete="off" id="history-rent" value="85000" maxlength="16"></label>
+<label>Rent period<select id="history-period"><option value="year">Annual</option><option value="month">Monthly</option></select></label>
+<label>Annual profit goal ($)<input inputmode="decimal" autocomplete="off" id="history-goal" value="0" maxlength="16"></label>
+</div>
+<label class="lease-slider">Adjust <span id="history-unit">annual</span> rent · <span id="history-value"></span><input type="range" id="history-slider" min="0" max="200000" step="1" value="85000"></label>
+<div class="history-actions"><button id="history-reset" type="button">Reset example</button><a id="history-share">Link to this industry and region</a></div>
+<p id="history-result" role="status"></p>
+<div id="history-chart"></div>
+<p>Each estimate uses that year’s dollars and revenue range. Business mix, industry definitions and methods can change. Allow for rounding near break-even.</p>
+<details id="history-breakdown"{"" if inline else " open"}><summary>Revenue ranges, costs and sources by year</summary>
+<div id="history-cards"></div></details>
+<p id="history-related"></p>
+<details><summary>How to read these estimates</summary>
+<p>Break-even rent is the annual amount left after other costs. We add each group’s mean rent back to mean net profit, divide by mean revenue and apply that share to your sales. We subtract your proposed rent once. Your annual profit goal is the amount you want left after all costs. Zero means break-even. Switching the rent period converts the amount to the nearest cent. We subtract the goal from each break-even rent, then divide the smallest result by 12 and round down to a whole monthly dollar. The displayed amounts are estimates. A small difference could be due to rounding.</p>
+<p>Each benchmark uses the same industry code, matching industry name and region. Sales select a new revenue group each year. We skip gaps and values within $1,000 of an interior threshold. A missing record never becomes a national estimate. We also omit 203 groups with invalid revenue cutoffs in 2019 and four with out-of-range mean sales in 2021.</p>
+<p>These are separate examples in each year’s dollars. ISED cautions that methods can change across editions. Business mix, industry definitions and the value of a dollar can change too. These estimates cannot establish what a particular business earned.</p>
+<p>The payroll comparison combines two published cost lines, wages and benefits plus labour and commissions. Some commissions may go to outside workers. The source gives quality grades for industry totals only. Your figures stay in this tab and are omitted from every link.</p>
+</details></section>"""

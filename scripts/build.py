@@ -18,7 +18,7 @@ from xml.etree import ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from collectors.ised import GEO
-from history import prepare
+from history import mask_profile_bands, prepare
 from search_metadata import add_search_metadata
 from fees import comparison as fee_comparison
 from citation import citation
@@ -255,6 +255,8 @@ def revenue_groups(profile, year):
     )):
         low, high = edges[i:i + 2]
         limits = f"{money(low)}–{money(high)}" if None not in (low, high) else "Range unavailable"
+        if i in row.get("withheld", []):
+            limits += " · Mean outside range"
         ratio = 100 * profit / sales if sales and profit is not None else None
         net = "-" + money(-profit) if profit is not None and profit < 0 else money(profit)
         items.append(
@@ -275,7 +277,7 @@ def revenue_groups(profile, year):
 <p id="size-empty"{'' if all(x is None for x in row["quartiles"] + row["quartile_profits"]) else ' hidden'}>ISED has not published any group figures here.</p>
 <p class="interactive" id="size-axis"></p>
 <a class="interactive" id="size-canada" href="#by-revenue" hidden>See Canada instead</a>
-<p class="size-method">Net margin divides each group’s mean net profit by its mean revenue. Ranges use thousand-dollar cutoffs. ISED gives no separate quality grades for these group figures.</p>
+<p class="size-method">Net margin divides each group’s mean net profit by its mean revenue. Ranges use thousand-dollar cutoffs. ISED gives no separate quality grades for these group figures. We withhold a group’s figures when mean revenue falls outside its range by more than $1,000.</p>
 <p><a class="interactive" id="size-find" href="#revenue">Find my revenue range</a> <a href="#sources">Check the sources</a></p>
 </section>"""
 
@@ -363,7 +365,7 @@ def report(p, meta, featured=False, places=None):
 <tr><th scope="row">Net margin</th><td data-local="margin"></td><td>{pct(margin(ca))}</td></tr>
 <tr><th scope="row">Profitable businesses</th><td data-local="profitable"></td><td>{pct(ca["profitable"])}</td></tr></tbody></table>
 <p>Canada includes this region. The gap uses unrounded margins. <a id="region-link">Link to this regional benchmark</a></p></div>
-<div class="report-links"><a class="interactive action" href="#compare">Compare my margin</a><a href="#revenue-chart">Follow $100 in sales</a><a class="interactive" href="#industry-find">Change industry</a><a href="#by-revenue">Profit by revenue range</a><a id="compare-industries" href="{"./" if featured else "../../"}compare/?left={p["code"]}">Compare this industry with another</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a><a id="past-rent" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}#rent-history">Compare break-even rent by year</a>{extra_links}<a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
+<div class="report-links"><a class="interactive action" href="#compare">Compare my margin</a><a class="interactive" href="#lease">Test a lease by year</a><a href="#revenue-chart">Follow $100 in sales</a><a class="interactive" href="#industry-find">Change industry</a><a href="#by-revenue">Profit by revenue range</a><a id="compare-industries" href="{"./" if featured else "../../"}compare/?left={p["code"]}">Compare this industry with another</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a><a id="past-rent" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}#rent-history">Compare break-even rent by year</a>{extra_links}<a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
 <div class="columns">
 {revenue_chart(p, year, observations)}
 <form class="compare interactive" id="compare" tabindex="-1"><p class="eyebrow">Private calculator · {year} · <span id="calc-place">Canada</span></p><h3>Compare your margin</h3>
@@ -398,6 +400,10 @@ def report(p, meta, featured=False, places=None):
 <p><a href="#annual-figures">Check benchmark figures and grades</a> · <a href="#sources">ISED sources</a></p>
 </section></form>
 </div>
+<details id="lease" class="interactive"><summary>Would this lease break even? Compare years</summary>
+<p id="lease-loading" role="status"></p>
+{rent.historical(inline=True)}
+</details>
 {location_panel(places)}
 {revenue_groups(p, year)}
 {financial_citation(p, meta)}
@@ -408,7 +414,7 @@ def report(p, meta, featured=False, places=None):
 <noscript><p>JavaScript enables the private calculator and region selector. The national figures and regional summary below are available to read.</p></noscript>
 
 {regional_margins(p, year)}
-</section><script type="application/json" id="profile-data">{enc({"areas": areas, "geos": {k: GEO[k] for k in areas}, "flow": observations, "places": places["choices"] if places else {}})}</script>"""
+</section><script type="application/json" id="profile-data">{enc({"code":p["code"], "name":p["name"], "areas": areas, "geos": {k: GEO[k] for k in areas}, "flow": observations, "places": places["choices"] if places else {}})}</script>"""
 
 
 def browse(p, prefix, profiles, examples):
@@ -611,10 +617,14 @@ def build(root=ROOT):
             "Compare federal, BC, Ontario and Nova Scotia filing fees for an ordinary numbered or named company, with links to the official registries.",
             fee_comparison(read(root / "config/incorporation-fees.json")),
         )
+        editions, archive = prepare(root, profiles, meta, places)
+        withheld = mask_profile_bands(profiles)
+        if withheld != editions[0]['profile_bands_withheld']:
+            raise ValueError('Historical and profile exclusions disagree')
         write(stage / 'data/compare.json', enc(industries.compact(profiles, GEO)))
         save('compare/', industries.TITLE, industries.DESCRIPTION,
              industries.page(profiles, meta, config['comparisons']))
-        editions, archive = prepare(root, profiles, meta, places)
+        write(stage / 'data/rent-editions.json', enc(editions))
         write(stage / 'data/rent.json', enc(dict(rent.compact(profiles, GEO), editions=editions)))
         for sector, rows in archive.items():
             write(stage / f'data/rent-history/{sector}.json', enc(rows))
