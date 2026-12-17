@@ -669,8 +669,8 @@ header { border-bottom: 4px solid #ec9862 }
 #by-revenue a { display:inline-block; margin-right:1em; padding:.35rem 0 }
 #size-axis,.size-method { font-size:.93rem; color:#394d61 }
 #size-caution { color:#842d15; font-weight:600 }
-#size-result { border-left:4px solid #266687; background:#edf6fb; padding:.8rem; margin-top:1rem }
-#size-answer { margin:0 0 .3rem }
+#size-result { margin-top:.6rem; font-size:.95rem }
+#all-sizes-gap { margin:-.45rem 0 .65rem; font-size:.94rem; color:#243f56 }
 @media(max-width:850px) {
   #size-groups li { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; padding:.8rem }
   #size-groups li>div:first-child, #size-groups li>div:last-child { grid-column:1 / -1 }

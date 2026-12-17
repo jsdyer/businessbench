@@ -1,4 +1,4 @@
-import { annualComparison, sizeGroups, sizeMatch, sizeExplanation, expenseInputs, marginDrivers, gapText, amount, comparison, marginScale, matching, industryText, industryMatches, money, pct } from "./model.mjs";
+import { overallExplanation, annualComparison, sizeGroups, sizeMatch, sizeExplanation, expenseInputs, marginDrivers, gapText, amount, comparison, marginScale, matching, industryText, industryMatches, money, pct } from "./model.mjs";
 const $ = (selector) => document.querySelector(selector);
 const root = document.body.dataset.root;
 const finder = $("#industry-find");
@@ -213,12 +213,23 @@ if (dataNode) {
     result.append(explanation);
     result.hidden = false;
   }
-  function drawMargins(personal, peer, revenue, total) {
+  function drawMargins(result, row, revenue, total) {
+    const personal = result.margin, peer = peerMargin(row);
+    $("#answer").textContent = "Your margin is " + pct(personal) + ".";
+    if (result.outside) {
+      $("#answer").append(" Your revenue falls outside this publication’s $30,000 to $5 million range.");
+    }
     const panel = $("#margin-bars");
     const bars = [["Your margin", personal]];
     if (sizeRows.length) {
       const match = sizeMatch(sizeGroups(areas[region.value]), revenue);
-      $("#size-answer").textContent = sizeExplanation(match, personal);
+      const note = sizeExplanation(match, personal);
+      if (note) {
+        const detail = document.createElement("span");
+        detail.id = "size-answer";
+        detail.textContent = note;
+        $("#answer").append(" ", detail);
+      }
       showAnnualImpact(annualComparison(revenue, total, match), match.group, revenue);
       $("#size-result").hidden = match.status === "outside";
       if (match.group && match.group.margin !== null)
@@ -244,6 +255,10 @@ if (dataNode) {
       track.append(bar);
       panel.append(track);
     }
+    const allSizes = document.createElement("p");
+    allSizes.id = "all-sizes-gap";
+    allSizes.textContent = overallExplanation(result.diff, [row.q[0], row.q[2]].includes("E"));
+    panel.append(allSizes);
     const note = document.createElement("small");
     note.textContent = "The line marks zero. Each group’s margin divides mean net profit by mean revenue. Gaps use unrounded margins.";
     panel.append(note);
@@ -297,7 +312,6 @@ if (dataNode) {
     $("#cost-breakdown").hidden = true;
     if (sizeRows.length) {
       $("#size-result").hidden = true;
-      $("#size-answer").textContent = "";
       $("#size-preview").hidden = true;
       $("#size-preview span").textContent = "";
       for (const item of sizeRows) item.querySelector("[data-match]").hidden = true;
@@ -325,30 +339,8 @@ if (dataNode) {
         "Enter positive revenue and expenses of zero or more. Try $120,000.50 or 120000.50.";
       return;
     }
-    drawMargins(result.margin, peerMargin(areas[region.value]), revenue, costs.total);
+    drawMargins(result, areas[region.value], revenue, costs.total);
     showDrivers(revenue, costs, areas[region.value]);
-    const delta = result.diff;
-    const message =
-      delta === null
-        ? "The benchmark margin is unavailable."
-        : Math.abs(delta) < 0.05
-          ? "This is within 0.05 percentage points of the benchmark."
-          : Math.abs(delta).toFixed(1) +
-            " percentage points " +
-            (delta > 0 ? "above" : "below") +
-            " the " +
-            geos[region.value] +
-            " benchmark for all sizes.";
-    $("#answer").textContent =
-      "Your margin is " +
-      pct(result.margin) +
-      ". " +
-      message +
-      (delta !== null && [areas[region.value].q[0], areas[region.value].q[2]].includes("E")
-        ? " Use caution. A benchmark figure has quality grade E." : "") +
-      (result.outside
-        ? " Your revenue falls outside this publication’s $30,000 to $5 million range."
-        : "");
   }
   function updateRevenueChart(area) {
     const view = flow[area];

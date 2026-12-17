@@ -134,7 +134,7 @@ test("cost mix explains equal margins without counting rent or rounding twice", 
   assert.equal(marginDrivers(120000,a,peer).gap,null);
 });
 
-import { sizeGroups, sizeMatch, sizeExplanation } from "../web/model.mjs";
+import { overallExplanation, sizeGroups, sizeMatch, sizeExplanation } from "../web/model.mjs";
 
 const peers = sizeGroups({
   revenue_edges:[30000,258000,542000,1104000,5000000],
@@ -207,4 +207,14 @@ test("plain-language searches surface official industry names", () => {
   const sample = [{code:"23821",name:"Electrical contractors",aliases:["238210"]}];
   assert.deepEqual(matching(sample,"electrician"),sample);
   assert.deepEqual(matching(sample,"electricians 238210"),sample);
+});
+
+test("the headline and the dollar illustration use the same revenue group", () => {
+  const matched = {status:"inside",group:{range:"$30,000–$327,000",margin:-100*14600/174200}};
+  assert.match(sizeExplanation(matched,30), /38.4 percentage points above your revenue group/);
+  assert.equal(annualComparison(120000,84000,matched).delta,46057.41);
+  assert.match(overallExplanation(27,true),/27.0 percentage points above the benchmark for all sizes.*grade E/);
+  assert.match(overallExplanation(null,false), /unavailable/);
+  assert.match(overallExplanation(-1,false), /1.0 percentage point below/);
+  assert.match(overallExplanation(.03,false), /within 0.05/);
 });

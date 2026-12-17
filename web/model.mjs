@@ -102,12 +102,20 @@ export function sizeExplanation(match, personal) {
   if (margin === null) return "The margin for the " + range + " group is unavailable.";
   const statement = "Businesses with " + range + " in revenue had a net margin of " + pct(margin) + ".";
   if (!Number.isFinite(personal)) return statement;
-  const delta = personal - margin;
-  const gap = Math.abs(delta) < .05 ? "Your margin is within 0.05 percentage points of this group."
-    : "Your margin is " + Math.abs(delta).toFixed(1) + " percentage " +
-      (Math.abs(delta).toFixed(1) === "1.0" ? "point " : "points ") +
-      (delta > 0 ? "above" : "below") + " this group.";
-  return statement + " " + gap;
+  return "That’s " + marginDifference(personal - margin, "your revenue group") + ".";
+}
+
+function marginDifference(delta, label) {
+  if (Math.abs(delta) < 0.05) return "within 0.05 percentage points of " + label;
+  const amount = Math.abs(delta).toFixed(1);
+  return amount + " percentage " + (amount === "1.0" ? "point " : "points ") +
+    (delta > 0 ? "above " : "below ") + label;
+}
+
+export function overallExplanation(delta, caution) {
+  if (!Number.isFinite(delta)) return "The all-sizes margin is unavailable.";
+  return "Your margin is " + marginDifference(delta, "the benchmark for all sizes") + "." +
+    (caution ? " Use caution. An all-sizes estimate has quality grade E." : "");
 }
 
 // All bars use one zero line, including when some or all margins are negative.

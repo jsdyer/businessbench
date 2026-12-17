@@ -380,10 +380,10 @@ def report(p, meta, featured=False, places=None):
 <label for="rent-subtotal">Of that, rent ($) · optional</label><input id="rent-subtotal" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="Included in operating expenses">
 </details>
 <button type="submit">Compare my margin</button> <button type="reset" class="clear-figures">Clear my figures</button>
-<output id="answer" aria-live="polite"></output>
-<div id="annual-impact" hidden></div>
-<div id="margin-bars" hidden></div>
-<div id="size-result" hidden><p id="size-answer" aria-live="polite"></p><a href="#by-revenue">See all four revenue ranges</a></div>
+<output id="answer" for="revenue expenses cost-sales operating region" aria-live="polite" aria-atomic="true"></output>
+<div id="annual-impact" role="group" aria-label="Annual net results at your revenue group’s margin" hidden></div>
+<div id="size-result" hidden><a href="#by-revenue">See all four revenue ranges</a></div>
+<div id="margin-bars" role="group" aria-label="Net margins on the same scale" hidden></div>
 <section id="cost-breakdown" aria-labelledby="cost-title" hidden>
 <p class="eyebrow">{year} · NAICS {p["code"]} · CAD</p>
 <h4 id="cost-title">What explains the gap with the whole industry?</h4>

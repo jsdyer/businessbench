@@ -187,12 +187,14 @@ def main():
                     page.locator("#by-revenue").screenshot(path=screenshots / "groups.png")
                     page.fill("#revenue", "258000")
                     expect(page.locator("#size-answer")).to_contain_text("rounded cutoff")
+                    expect(page.locator("#annual-impact")).to_be_hidden()
+                    expect(page.locator("#all-sizes-gap")).to_contain_text("all sizes")
                     expect(page.locator("#size-groups [data-match]:visible")).to_have_count(0)
                     expect(page.locator("#margin-bars .margin-track")).to_have_count(2)
                     page.fill("#revenue", "280000")
-                    expect(page.locator("#size-answer")).to_contain_text("$258,000–$542,000")
+                    expect(page.locator("#annual-impact")).to_contain_text("$258,000–$542,000")
                     page.select_option("#region","59")
-                    expect(page.locator("#size-answer")).to_contain_text("$30,000–$306,000")
+                    expect(page.locator("#annual-impact")).to_contain_text("$30,000–$306,000")
                     assert "280000" not in page.url
                     page.goto(url + "records/22/?area=63#by-revenue")
                     expect(page.locator("#size-empty")).to_be_visible()
@@ -344,6 +346,15 @@ def main():
                     expect(page.locator("#annual-impact")).to_contain_text("$36,000.00")
                     expect(page.locator("#annual-impact")).to_contain_text("British Columbia")
                     if json.loads((ROOT/"data/current.json").read_text())["year"] == 2024:
+                        expect(page.locator("#answer")).to_contain_text("38.4 percentage points above your revenue group")
+                        expect(page.locator("#answer")).not_to_contain_text("27.0 percentage points")
+                        expect(page.locator("#all-sizes-gap")).to_contain_text("27.0 percentage points above the benchmark for all sizes")
+                        expect(page.locator("#compare")).to_contain_text("30.0%")
+                        assert page.locator("#compare").inner_text().count("38.4 percentage points") == 1
+                        assert page.evaluate("""document.querySelector('#answer').compareDocumentPosition(
+                            document.querySelector('#annual-impact')) & Node.DOCUMENT_POSITION_FOLLOWING &&
+                            document.querySelector('#annual-impact').compareDocumentPosition(
+                            document.querySelector('#all-sizes-gap')) & Node.DOCUMENT_POSITION_FOLLOWING""")
                         expect(page.locator("#annual-impact")).to_contain_text("+$46,057.41")
                         expect(page.locator("#annual-impact")).to_contain_text("$30,000–$327,000")
                     page.fill("#revenue","132921")
@@ -358,6 +369,8 @@ def main():
                     expect(page.locator("#annual-impact")).to_contain_text("Ontario")
                     page.fill("#expenses","")
                     expect(page.locator("#annual-impact")).to_be_empty()
+                    expect(page.locator("#all-sizes-gap")).to_have_count(0)
+                    expect(page.locator("#size-answer")).to_have_count(0)
                     expect(page.locator("#annual-impact")).to_be_hidden()
                     page.get_by_role("button",name="Clear my figures").click()
                     expect(page.locator("#try-example")).to_be_visible()
