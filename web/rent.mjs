@@ -1,3 +1,4 @@
+import {setupHistory} from './rent-history.mjs';
 import {matching, marginScale, money, pct, rentScenario} from './model.mjs';
 
 const el = id => document.getElementById('rent-' + id);
@@ -33,7 +34,8 @@ function threshold({profit, rent}, {threshold}) {
     money(profit) + ' profit. That’s roughly ' + money(profit / 12) + ' more each month.';
 }
 
-function start({rows, geos}) {
+function start({rows, geos, editions}) {
+  const history=setupHistory(editions,geos);
   const byCode = new Map(rows.map(r => [r.code,r]));
   const params = new URLSearchParams(location.search);
   const initial = rows.find(r => r.code === params.get('code') || r.aliases.includes(params.get('code')));
@@ -43,6 +45,7 @@ function start({rows, geos}) {
   function render() {
     const p = byCode.get(industry.value), change = +rate.value;
     for (const b of picks) b.setAttribute('aria-pressed', String(b.dataset.example === p?.code));
+    history(p,area.value);
     if (!p) return;
     for (const b of changes) b.setAttribute('aria-pressed', String(+b.dataset.rate === change));
     const row = p.areas[area.value], model = rentScenario(row,change);

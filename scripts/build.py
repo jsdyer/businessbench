@@ -18,6 +18,7 @@ from xml.etree import ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from collectors.ised import GEO
+from history import prepare
 from search_metadata import add_search_metadata
 from fees import comparison as fee_comparison
 from citation import citation
@@ -362,7 +363,7 @@ def report(p, meta, featured=False, places=None):
 <tr><th scope="row">Net margin</th><td data-local="margin"></td><td>{pct(margin(ca))}</td></tr>
 <tr><th scope="row">Profitable businesses</th><td data-local="profitable"></td><td>{pct(ca["profitable"])}</td></tr></tbody></table>
 <p>Canada includes this region. The gap uses unrounded margins. <a id="region-link">Link to this regional benchmark</a></p></div>
-<div class="report-links"><a class="interactive action" href="#compare">Compare my margin</a><a href="#revenue-chart">Follow $100 in sales</a><a class="interactive" href="#industry-find">Change industry</a><a href="#by-revenue">Profit by revenue range</a><a id="compare-industries" href="{"./" if featured else "../../"}compare/?left={p["code"]}">Compare this industry with another</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a>{extra_links}<a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
+<div class="report-links"><a class="interactive action" href="#compare">Compare my margin</a><a href="#revenue-chart">Follow $100 in sales</a><a class="interactive" href="#industry-find">Change industry</a><a href="#by-revenue">Profit by revenue range</a><a id="compare-industries" href="{"./" if featured else "../../"}compare/?left={p["code"]}">Compare this industry with another</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a><a id="past-rent" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}#rent-history">Compare break-even rent by year</a>{extra_links}<a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
 <div class="columns">
 {revenue_chart(p, year, observations)}
 <form class="compare interactive" id="compare" tabindex="-1"><p class="eyebrow">Private calculator · {year} · <span id="calc-place">Canada</span></p><h3>Compare your margin</h3>
@@ -613,7 +614,10 @@ def build(root=ROOT):
         write(stage / 'data/compare.json', enc(industries.compact(profiles, GEO)))
         save('compare/', industries.TITLE, industries.DESCRIPTION,
              industries.page(profiles, meta, config['comparisons']))
-        write(stage / 'data/rent.json', enc(rent.compact(profiles, GEO)))
+        editions, archive = prepare(root, profiles, meta, places)
+        write(stage / 'data/rent.json', enc(dict(rent.compact(profiles, GEO), editions=editions)))
+        for sector, rows in archive.items():
+            write(stage / f'data/rent-history/{sector}.json', enc(rows))
         save('rent-and-profit/', rent.TITLE, rent.DESCRIPTION,
              rent.page(profiles, meta, read(root / 'config/rent-examples.json')))
         selected = profiles[feature]
@@ -644,6 +648,7 @@ def build(root=ROOT):
         listing = [dict(name=p["name"], code=p["code"], aliases=p["aliases"], areas=list(p["areas"])) for p in items]
         write(stage / "data/industries.json", enc(listing) + "\n")
         status = {k: meta[k] for k in ("year", "checked_at", "industry_count")}
+        status["rent_history"] = editions
         status["regional_cohorts"] = sum(len(p["areas"]) for p in items)
         status["cohorts_by_area"] = {
             area: sum(area in p["areas"] for p in items) for area in GEO

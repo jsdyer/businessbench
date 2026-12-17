@@ -1,4 +1,5 @@
 import csv
+import gzip
 from html import escape
 from datetime import datetime
 import json
@@ -99,6 +100,36 @@ class PublishedBenchmarks(unittest.TestCase):
         self.assertIn(self.meta['resources']['expenses'], page)
         self.assertIn(str(self.meta['year']), page)
         self.assertIn('What if rent rose 30%', page)
+
+    def test_rent_history_matches_codes_bands_and_december_locations(self):
+        profiles=json.loads((self.site/'data/rent-history/72.json').read_text())
+        groups=profiles['722511']['years']
+        self.assertTrue({'2021','2022','2023','2024'} <= set(groups))
+        self.assertEqual(groups['2021']['00']['bounds'][2],421000)
+        self.assertEqual(groups['2024']['00']['bounds'][2],587000)
+        self.assertEqual(groups['2024']['00']['profit'][2],14400)
+        self.assertEqual(groups['2024']['00']['rent'][2],78200)
+        self.assertIn('edition=33100495&industry=7225&a=5915004&b=5915022',groups['2021']['59']['counts'])
+        self.assertNotIn('counts',groups['2021']['12'])
+        self.assertEqual(profiles['722511']['sector'],'Accommodation and food services')
+        inputs=json.loads((self.site/'data/rent.json').read_text())
+        self.assertEqual(inputs['editions'][0]['year'],self.meta['year'])
+        self.assertEqual({code for p in (self.site/'data/rent-history').glob('*.json')
+                          for code in json.loads(p.read_text())}, set(self.rows))
+
+    def test_recovered_names_and_impossible_means_are_auditable(self):
+        from collectors.rent_history import validate
+        snapshot = json.loads(gzip.decompress((ROOT/'data/rent-history/2021.json.gz').read_bytes()))
+        validate(snapshot)
+        self.assertIn('111110',snapshot['recovered'])
+        self.assertIn('111110',snapshot['groups'])
+        self.assertEqual(len(snapshot['excluded']),4)
+        for code,area,value in snapshot['excluded']:
+            self.assertGreater(value,5000000)
+            self.assertNotIn(area,snapshot['groups'].get(code,{}).get('areas',{}))
+        snapshot['groups']['722511']['areas']['00']['sales'].pop()
+        with self.assertRaisesRegex(ValueError,'Invalid annual benchmark'):
+            validate(snapshot)
 
     def test_local_examples_use_reviewed_groups_and_the_selected_region(self):
         data = json.loads((ROOT / "config/main-street.json").read_text())

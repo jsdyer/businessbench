@@ -370,6 +370,12 @@ def main():
             "source": "https://open.canada.ca/data/en/dataset/" + item["id"],
             "resources": urls,
         }
+        # Reuse the verified files for the per-quartile rent history.
+        if __package__:
+            from . import rent_history
+        else:
+            import rent_history
+        rent_history.save(files, meta)
         install(folder, profiles, meta, target)
         pending = old.with_suffix(".tmp")
         pending.write_text(json.dumps({"year": year}) + "\n")

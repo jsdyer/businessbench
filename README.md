@@ -2,6 +2,7 @@
 
 <!-- coolcode:guide -->
 Choose full-service restaurants and British Columbia. Try $120,000 in sales and $84,000 in expenses to see a 30% margin and compare the annual dollar difference with the published revenue group. Follow Local business counts to compare employer locations in Surrey and Vancouver. That wider industry includes limited-service restaurants. Your figures stay in this tab.
+Choose Compare break-even rent by year to hold sales and annual rent fixed. Try the example amounts, then choose a year’s break-even rent to see how the same lease would look under each cost structure.
 <!-- /coolcode:guide -->
 
 [Open Business Bench](https://coolcode.ca/businessbench/) · [Browse industry profiles](https://coolcode.ca/businessbench/records/) · [Download the financial data](https://coolcode.ca/businessbench/data/benchmarks.csv)
@@ -60,6 +61,16 @@ To update the dated comparison, download the Statistics Canada English CSVs for 
 
 The scenario subtracts only the change in mean annual rent from published mean net profit, holding everything else fixed. Rent is already in expenses. The national comparison always models a 30% increase. This cannot estimate a particular lease, tenant-only rents or the number of businesses losing money. Missing inputs suppress the calculation. Grade E warnings follow either input.
 
+### [Would this rent work in another year?](https://coolcode.ca/businessbench/rent-and-profit/?code=722511&area=00#rent-history)
+
+Enter annual sales and proposed annual rent once. The comparison finds the matching annual revenue quartile for the selected industry and region in each ISED edition. Dollar amounts stay private in the browser. The link includes only public industry and area codes. Adjust the rent slider or choose a year’s threshold to apply it across the comparison.
+
+- Each edition uses incorporated and unincorporated firms with revenue between $30,000 and $5 million. Revenue bands can move. The industry code and case-insensitive official name must match the current profile, and the exact region must be available. A code and name match cannot guarantee an unchanged industry definition. ISED warns that methodologies may vary. Treat these as separate estimates in each year’s dollars.
+- We add mean rent back to mean net profit to find how much of the group’s revenue was available for rent. We apply that share to entered sales. The calculation is `sales × (profit + rent) / revenue`. The model assumes other costs take the same share of sales as in that group. Subtract the proposed annual rent once. A negative threshold means even zero rent would result in a loss. The payroll measure combines direct wages and benefits with operating labour and commissions. Commissions can include outside workers.
+- A missing region, suppressed amount, ambiguous cutoff within $1,000 or mean outside the selected range beyond rounding prevents a model result. Missing payroll fields stay unavailable without hiding an otherwise usable rent calculation. The grade E caution refers to industry totals. No grade is inferred for individual quartiles.
+- The annual extracts reconcile all status 3 keys in revenue and expenses. The earlier 2021 and 2022 tables write the national code as 0 and later tables use 00. In 2021, 527 codes lacked names in that year’s descriptor file. For those codes we used only descriptions explicitly dated 2021 that agreed in both the 2022 and 2024 descriptor files. The original, when present, takes priority. Four 2021 aggregates with mean sales above $5 million are withheld. Capture counts and exclusions appear in `data/status.json` under `rent_history`.
+- Local links use December of the matching financial year in Main Street Census and only reviewed industry groups with two covered communities. Business Survival’s industry series follows Canadian entrants from 2002. The link selects the broader industry there without implying a regional or same-year match.
+
 ## Two industries in one region
 
 [Compare two industries](https://coolcode.ca/businessbench/compare/) uses the same edition as the profiles. Each bar divides mean net profit by mean revenue, then multiplies by 100. Both bars share a zero line. The table separately shows the percentage of profitable businesses, the number in each group and the annual mean amounts. Grade E travels with each affected value. If a regional group is missing, the page keeps the region and offers an explicit switch to Canada. Related NAICS groups can overlap.
@@ -79,6 +90,10 @@ The collector compares all combined-status industry and area keys in revenue, ex
 The public status file reports profile counts by geography in `cohorts_by_area`. Code 00 counts national profiles. The sum including Canada equals `regional_cohorts`. These count published comparisons. Geographic groups overlap, so adding their business totals would double-count businesses.
 
 ## Expand or customize
+
+The existing monthly `python3 collectors/ised.py` run now uses the same verified files to retain the latest rent history. For a prior reviewed year, run `python3 collectors/rent_history.py 2021` with the desired year. Rebuild using `python3 scripts/build.py`. Each compressed file in `data/rent-history/` includes its year, official URLs, check date, counts and excluded records. Verify both code and name before including earlier editions. Compare the latest publication’s revenue bounds, mean sales and profits with the ordinary profile dataset. The builder checks these independently before publishing the sector files.
+
+To add a December count edition, review `config/rent-history.json` against Main Street Census’s edition index and snapshot. The four-digit group must be listed in that edition with the matching name, and the two community IDs in `config/main-street.json` must both have records. The separate sector names match Business Survival’s 2002 entrants report.
 
 To update the local comparisons, select an edition in [Main Street Census’s edition index](https://coolcode.ca/mainstreetcensus/data/editions.json). Copy the reviewed four-digit codes in that edition’s `benchmark_codes` with their labels from `industries` into `config/main-street.json`. Match each example to the edition’s `geographies.json` by its seven-digit municipality code. Keep the edition ID and period together. Check the two destinations in a browser and update the example tests if the reviewed places change. The build omits links when the group names no longer match and requires no live neighbour fetch.
 

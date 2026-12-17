@@ -397,6 +397,8 @@ if (dataNode) {
     const rent = new URL($("#rent-link").href);
     rent.searchParams.set("area", region.value);
     $("#rent-link").href = rent.href;
+    rent.hash = 'rent-history';
+    $("#past-rent").href = rent.href;
     updateRevenueChart(region.value);
     const row = areas[region.value];
     $("#cohort").textContent =

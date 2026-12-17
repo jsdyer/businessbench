@@ -730,3 +730,28 @@ header { border-bottom: 4px solid #ec9862 }
 
 #annual-impact h4 + small {margin:0 0 .6rem; color:#a7f1d7}
 #place-link {text-wrap:balance}
+
+#rent-history {background:var(--white);margin:1.4rem 0;padding:clamp(.85rem,3vw,1.6rem);border-radius:1rem}
+#rent-history h2 {margin-block:.35rem}
+.history-inputs,.history-actions,#history-cards {display:grid;gap:.9rem}
+.history-inputs {grid-template-columns:1fr 1fr 1.4fr;align-items:end}
+.history-actions {display:flex;flex-wrap:wrap;margin-top:.7rem;align-items:center}
+.history-inputs input {min-width:0;width:100%}
+.history-inputs input[aria-invalid=true] {outline:2px solid #ad4023}
+#history-slider {min-height:44px;padding:0;accent-color:#ad4023}
+#rent-history #history-result {margin:1rem 0;background:var(--navy);color:white;border-radius:.55rem;padding:1rem;font-weight:bold}
+#history-cards {grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));font-variant-numeric:tabular-nums}
+#history-cards article {border:1px solid var(--line);padding:.9rem;background:#f5f8fa;border-radius:.65rem}
+#history-cards h3 {margin:0 0 .45rem;font-size:1.22rem}
+#history-cards strong {font-size:1.25rem}
+#history-cards p {margin:.45rem 0}
+#history-cards .positive {color:#136144}
+#history-cards .negative {color:#9c3717}
+#history-cards dl {display:grid;grid-template-columns:auto auto;font-size:.95rem;margin:.35rem 0}
+#history-cards dd {text-align:right;font-weight:bold;margin:0}
+#history-cards .band,#history-cards a {font-size:.85rem;display:block;margin-top:.65rem}
+#history-cards button {width:100%;padding:.5rem .25rem;margin-top:.5rem}
+@media(max-width:650px){.history-inputs{grid-template-columns:1fr}}
+
+#rent-history #history-related {margin-block:1rem}
+@media(min-width:650px){#history-cards .band {min-height:2.7rem}}
