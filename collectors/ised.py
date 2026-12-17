@@ -71,6 +71,8 @@ def fetch(url, path, limit):
             if count > limit:
                 raise ValueError("Publisher download exceeds size limit")
             outgoing.write(block)
+        if not count or (incoming.headers.get("Content-Length") and count != int(incoming.headers["Content-Length"])):
+            raise ValueError(f"Incomplete download for {path.name}")
 
 
 def discover(packages):
@@ -129,28 +131,35 @@ def dataset(path, headers, year):
     except UnicodeDecodeError:
         codec = "cp1252"
     with path.open(encoding=codec, newline="") as handle:
-        reader = csv.reader(handle)
-        head = [c.strip().casefold().replace("_", " ") for c in next(reader)]
+        reader = csv.reader(handle, strict=True)
+        head = [" ".join(c.casefold().replace("_", " ").split()) for c in next(reader, [])]
         for index, prefix in headers:
-            if not head[index].startswith(prefix):
+            if index >= len(head) or not head[index].startswith(prefix):
                 raise ValueError(
                     f"{path.name}: changed field at column {index}, expected {prefix}"
                 )
         for row in reader:
             if not row or not any(v.strip() for v in row):
                 continue
-            # The 2024 expenses CSV has a single orphaned incorporated-status marker.
-            # It has no industry or year and belongs to a different cohort.
+            # In ISED 2024 one incorporated record splits after its status.
+            # Only this exact continuation is known. It is outside status 3.
             if year == 2024 and path.name == "expenses" and row == ["2"]:
-                continue
+                row = next(reader, [])
+                if row[:3] != ["", "411190", "00"] or row[-1] != "2024":
+                    raise ValueError("expenses: malformed split record")
+                row[0] = "2"
             if len(row) != len(head):
                 raise ValueError(f"{path.name}: truncated or malformed CSV row")
             if row[-1] == str(year):
                 yield row
+            elif path.name != "names":
+                raise ValueError(f"{path.name}: unexpected year at line {reader.line_num}")
 
 
 def eligible(rows):
     for row in rows:
+        if row[0] not in {"1", "2", "3"}:
+            raise ValueError("Unexpected ISED incorporation status")
         if row[0] == "3":
             if row[2] not in GEO:
                 raise ValueError("Unknown ISED geography " + row[2])
@@ -176,17 +185,40 @@ def revenue_edges(fields):
     return edges
 
 
+def joined_rows(rows, source, seen, expected=None):
+    """Reconcile *all* combined-status keys, including suppressed observations."""
+    for code, geo, row in eligible(rows):
+        key = code, geo
+        if key in seen:
+            raise ValueError(f"{source}: repeated NAICS {code}, area {geo}")
+        if expected is not None and key not in expected:
+            raise ValueError(f"{source}: no matching revenue key for {code}, area {geo}")
+        seen.add(key)
+        yield code, geo, row
+    if expected is not None and seen != expected:
+        code, geo = min(expected - seen)
+        raise ValueError(f"{source}: {len(expected - seen)} missing keys, including {code}, area {geo}")
+
+
 def collect(files, year):
-    names = {
-        r[0]: r[1].strip()
-        for r in dataset(
-            files["names"],
-            [(0, "naics code"), (1, "description english"), (3, "year")],
-            year,
-        )
-    }
+    names = {}
+    for row in dataset(files["names"], [(0, "naics code"), (1, "description english"), (3, "year")], year):
+        if row[0] in names or not row[1].strip():
+            raise ValueError(f"Invalid or duplicate NAICS descriptor for {row[0]}")
+        names[row[0]] = row[1].strip()
+
+    # Prevent a change in the geography or incorporation status columns from
+    # silently changing which series are joined across files.
+    keys = [(0, "incorporation status"), (1, "naics code")]
+    revenue_keys = set()
+
+    def table(source, geo, headers):
+        rows = dataset(files[source], [*keys, (2, geo), *headers], year)
+        if source == "revenue":
+            return joined_rows(rows, source, revenue_keys)
+        return joined_rows(rows, source, set(), revenue_keys)
+
     rev_header = [
-        (1, "naics code"),
         (3, "whole industry"),
         (4, "whole industry low revenue"),
         (14, "whole industry total revenue"),
@@ -197,15 +229,15 @@ def collect(files, year):
         (34, "year"),
     ]
     industries = {}
-    for code, geo, row in eligible(dataset(files["revenue"], rev_header, year)):
+    for code, geo, row in table("revenue", "province", rev_header):
         n, revenue = number(row[3]), number(row[14], 1000)
-        if n is None or revenue is None or n <= 0:
+        if n is None and revenue is None:
             continue
+        if n is None or not n.is_integer() or n <= 0 or revenue is None or not 30000 <= revenue <= 5000000:
+            raise ValueError(f"Invalid revenue or business count for {code}, area {geo}")
         if row[4:6] != ["30", "5000"]:
             raise ValueError("Unexpected cohort revenue band")
         profile = industries.setdefault(code, {"name": names[code], "areas": {}})
-        if geo in profile["areas"]:
-            raise ValueError("Duplicate revenue cohort")
         profile["areas"][geo] = {
             "n": int(n),
             "mean": [revenue],
@@ -214,12 +246,12 @@ def collect(files, year):
             "revenue_edges": revenue_edges(row[6:14]),
         }
     ex_header = (
-        [(1, "naics code"), (136, "year")]
+        [(136, "year")]
         + [(131 + i, f"{label} net profit/loss") for i, label in enumerate(QUARTILES)]
         + [(idx, name) for idx, name in COSTS]
         + [(idx + 1, "quality indicator") for idx, _ in COSTS]
     )
-    for code, geo, row in eligible(dataset(files["expenses"], ex_header, year)):
+    for code, geo, row in table("expenses", "province", ex_header):
         target = industries.get(code, {}).get("areas", {}).get(geo)
         if target is not None:
             target["quartile_profits"] = [number(x, 1000) for x in row[131:135]]
@@ -227,13 +259,7 @@ def collect(files, year):
                 value = number(row[i], 1000)
                 target["mean"].append(value)
                 target["q"].append(row[i + 1] if value is not None else "")
-    for code, geo, row in eligible(
-        dataset(
-            files["profits"],
-            [(1, "naics code"), (3, "% of profitable"), (40, "year")],
-            year,
-        )
-    ):
+    for code, geo, row in table("profits", "canada provinces", [(3, "% of profitable"), (40, "year")]):
         target = industries.get(code, {}).get("areas", {}).get(geo)
         if target is not None:
             share = number(row[3])
@@ -264,6 +290,7 @@ def collect(files, year):
             }
             profiles.append(profile)
             duplicates[signature] = profile
+    print(f"{len(revenue_keys):,} distinct combined-status NAICS and geography pairs matched in all three ISED files")
     return profiles
 
 
@@ -295,6 +322,24 @@ def install(folder, profiles, meta, target):
             p.unlink()
 
 
+def published_coverage(profiles):
+    return {(code, area) for p in profiles for code in (p["code"], *p["aliases"]) for area in p["areas"]}
+
+
+def check_previous(target, profiles):
+    """Same-year corrections may merge or split aliases. Check their underlying keys."""
+    old = json.loads((target / "edition.json").read_text())
+    prior = set()
+    for name in old["shards"]:
+        if not re.fullmatch(r"\d{2}\.json\.gz", name):
+            raise ValueError("Invalid prior edition shard")
+        prior.update(published_coverage(json.loads(gzip.decompress((target / name).read_bytes()))))
+    missing = prior - published_coverage(profiles)
+    if missing:
+        code, area = min(missing)
+        raise ValueError(f"Review {len(missing)} lost same-year benchmarks including {code}, area {area}")
+
+
 def main():
     with tempfile.TemporaryDirectory(dir=ROOT / "data") as work:
         folder = Path(work)
@@ -317,6 +362,8 @@ def main():
             (target / "edition.json").read_text()
         )["industry_count"]:
             raise ValueError("Review the material coverage change before publication")
+        if (target / "edition.json").exists():
+            check_previous(target, profiles)
         meta = {
             "year": year,
             "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),

@@ -8,6 +8,7 @@ import gzip
 from html import escape
 import json
 from pathlib import Path
+from urllib.parse import urlencode
 import re
 import shutil
 import sys
@@ -278,7 +279,54 @@ def revenue_groups(profile, year):
 </section>"""
 
 
-def report(p, meta, featured=False):
+def location_links(config, profiles):
+    """Link only reviewed four-digit groups across the two independently dated sources."""
+    if not re.fullmatch(r"\d+", config["edition"]):
+        raise ValueError("Invalid Main Street Census edition")
+    combined = {"15": {"10","11","12","13"}, "49": {"46","47","48"}, "63": {"60","61","62"}}
+    for area, pair in config["examples"].items():
+        if area not in GEO or len(pair) != 2 or pair[0]["id"] == pair[1]["id"]:
+            raise ValueError("Invalid Main Street regional example")
+        for place in pair:
+            if (not re.fullmatch(r"\d{7}", place["id"]) or not place["name"].strip()
+                    or (area != "00" and place["id"][:2] not in combined.get(area, {area}))):
+                raise ValueError("Invalid Main Street municipality")
+    result = {}
+    for code, profile in profiles.items():
+        group = code[:4]
+        if group not in config["groups"] or group not in profiles:
+            continue
+        label = config["groups"][group]
+        if not re.fullmatch(r"\d{4}", group) or profiles[group]["name"] != label:
+            continue  # The financial edition can change independently of the location table.
+        links = {}
+        for area in profile["areas"]:
+            if area not in config["examples"]:
+                continue
+            left, right = config["examples"][area]
+            params = urlencode(dict(edition=config["edition"], industry=group, a=left["id"], b=right["id"]))
+            links[area] = {"url":"https://coolcode.ca/mainstreetcensus/?" + params + "#result",
+                           "title":f'Compare {left["name"]} and {right["name"]}'}
+        if "00" in links:
+            scope = "Broader industry" if code != group else "Same industry"
+            result[code] = {"choices":links, "period":config["period"], "scope":f"{scope} · NAICS {group} · {label}"}
+    return result
+
+
+def location_panel(places):
+    if not places:
+        return ""
+    first = places["choices"]["00"]
+    return f"""<aside id="local-counts" aria-labelledby="place-title">
+<div><p class="eyebrow">Main Street Census · {escape(places["period"])}</p>
+<h3 id="place-title">How common is this industry locally?</h3>
+<p>{escape(places["scope"])}</p>
+<small>Statistics Canada counts locations with employees across revenue sizes. One business may have multiple locations.</small></div>
+<div><a id="place-link" rel="noreferrer" href="{escape(first["url"], quote=True)}">{escape(first["title"])}</a>
+<small>Start with these two places or choose your own.</small></div></aside>"""
+
+
+def report(p, meta, featured=False, places=None):
     year = meta["year"]
     areas = p["areas"]
     ca = areas["00"]
@@ -291,7 +339,7 @@ def report(p, meta, featured=False):
     alias = f" Equivalent NAICS codes: {escape(labels)}." if labels else ""
     heading = "Example industry" if featured else "Selected industry"
     tag = "h2" if featured else "h1"
-    extra_links = ""
+    extra_links = '<a id="places-jump" href="#local-counts">Local business counts</a>' if places else ""
     if len(areas) > 1:
         extra_links += a("#regional-margins", "Compare regional margins")
     if p["code"] in {"722511", "722512"}:
@@ -304,6 +352,7 @@ def report(p, meta, featured=False):
     )
     return f"""<section class="report" id="financial-profile"><div class="report-top"><div><p class="eyebrow">{heading} · {year} · NAICS {p["code"]}</p>
 <{tag} class="industry-name">{escape(p["name"])}</{tag}><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
+<p hidden id="area-fallback" role="status"></p>
 <div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong></div><div class="kpi"><span>Net profit margin</span><strong id="headline-margin">{pct(margin(ca))}</strong><small id="margin-warning"{'' if margin(ca) is not None and 'E' in (ca['q'][0], ca['q'][2]) else ' hidden'}>Use with caution · grade E</small></div><div class="kpi"><span>Businesses profitable</span><strong id="profit-share">{pct(ca["profitable"])}</strong></div></div>
 <div id="national-comparison" hidden aria-live="polite" aria-atomic="true">
 <h3><span id="selected-name"></span> compared with Canada</h3>
@@ -313,10 +362,14 @@ def report(p, meta, featured=False):
 <tr><th scope="row">Net margin</th><td data-local="margin"></td><td>{pct(margin(ca))}</td></tr>
 <tr><th scope="row">Profitable businesses</th><td data-local="profitable"></td><td>{pct(ca["profitable"])}</td></tr></tbody></table>
 <p>Canada includes this region. The gap uses unrounded margins. <a id="region-link">Link to this regional benchmark</a></p></div>
-<div class="report-links"><a class="interactive" href="#industry-find">Change industry</a><a class="interactive" href="#compare">Compare my margin</a><a href="#by-revenue">Profit by revenue range</a><a id="compare-industries" href="{"./" if featured else "../../"}compare/?left={p["code"]}">Compare this industry with another</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a>{extra_links}<a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
+<div class="report-links"><a class="interactive action" href="#compare">Compare my margin</a><a href="#revenue-chart">Follow $100 in sales</a><a class="interactive" href="#industry-find">Change industry</a><a href="#by-revenue">Profit by revenue range</a><a id="compare-industries" href="{"./" if featured else "../../"}compare/?left={p["code"]}">Compare this industry with another</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a>{extra_links}<a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
 <div class="columns">
 {revenue_chart(p, year, observations)}
-<form class="compare interactive" id="compare" tabindex="-1"><p class="eyebrow">Private calculator</p><h3>Compare your margin</h3><p>Compare with your revenue range and the whole industry. Enter annual figures in Canadian dollars. They stay in this browser tab.</p>
+<form class="compare interactive" id="compare" tabindex="-1"><p class="eyebrow">Private calculator · {year} · <span id="calc-place">Canada</span></p><h3>Compare your margin</h3>
+<p id="calc-title">{escape(p["name"])}</p>
+<p>Enter a year of sales and costs in CAD. Your figures stay in this tab.</p>
+<button type="button" id="try-example">Try $120,000 in sales and $84,000 in costs</button>
+<p id="demo-label" hidden>Example amounts · Edit either figure to try your own.</p>
 <label for="revenue">Your annual revenue ($)</label><input id="revenue" type="text" autocomplete="off" inputmode="decimal" required maxlength="40" placeholder="e.g. $120,000.00">
 <p id="size-preview" hidden><span aria-live="polite"></span> <a href="#by-revenue">View ranges</a></p>
 <label for="expenses">Your total annual expenses ($)</label><input id="expenses" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="e.g. $84,000.00">
@@ -327,7 +380,9 @@ def report(p, meta, featured=False):
 <label for="rent-subtotal">Of that, rent ($) · optional</label><input id="rent-subtotal" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="Included in operating expenses">
 </details>
 <button type="submit">Compare my margin</button> <button type="reset" class="clear-figures">Clear my figures</button>
-<output id="answer" aria-live="polite"></output><div id="margin-bars" hidden></div>
+<output id="answer" aria-live="polite"></output>
+<div id="annual-impact" hidden></div>
+<div id="margin-bars" hidden></div>
 <div id="size-result" hidden><p id="size-answer" aria-live="polite"></p><a href="#by-revenue">See all four revenue ranges</a></div>
 <section id="cost-breakdown" aria-labelledby="cost-title" hidden>
 <p class="eyebrow">{year} · NAICS {p["code"]} · CAD</p>
@@ -342,6 +397,7 @@ def report(p, meta, featured=False):
 <p><a href="#annual-figures">Check benchmark figures and grades</a> · <a href="#sources">ISED sources</a></p>
 </section></form>
 </div>
+{location_panel(places)}
 {revenue_groups(p, year)}
 {financial_citation(p, meta)}
 <p>Businesses in this profile reported <strong>$30,000 to $5 million</strong> in annual revenue.{alias}</p>
@@ -351,7 +407,7 @@ def report(p, meta, featured=False):
 <noscript><p>JavaScript enables the private calculator and region selector. The national figures and regional summary below are available to read.</p></noscript>
 
 {regional_margins(p, year)}
-</section><script type="application/json" id="profile-data">{enc({"areas": areas, "geos": {k: GEO[k] for k in areas}, "flow": observations})}</script>"""
+</section><script type="application/json" id="profile-data">{enc({"areas": areas, "geos": {k: GEO[k] for k in areas}, "flow": observations, "places": places["choices"] if places else {}})}</script>"""
 
 
 def browse(p, prefix, profiles, examples):
@@ -494,6 +550,7 @@ def restaurant_intro(profile, locations, profiles):
 def build(root=ROOT):
     root = Path(root)
     profiles, meta = read_data(root)
+    places = location_links(read(root / "config/main-street.json"), profiles)
     tool = read(root / "tool.json")
     tpl = (root / "web/index.html").read_text()
     config = read(root / "config/profiles.json")
@@ -570,7 +627,7 @@ def build(root=ROOT):
             "Compare Canadian Small Business Financial Benchmarks by Industry",
             tool["description"],
             hero
-            + report(selected, meta, featured=True)
+            + report(selected, meta, featured=True, places=places.get(feature))
             + '<p class="line">'
             + a(
                 "records/" + feature + "/",
@@ -584,10 +641,13 @@ def build(root=ROOT):
         items = sorted(
             profiles.values(), key=lambda p: (p["name"].casefold(), p["code"])
         )
-        listing = [{k: p[k] for k in ("name", "code", "aliases")} for p in items]
+        listing = [dict(name=p["name"], code=p["code"], aliases=p["aliases"], areas=list(p["areas"])) for p in items]
         write(stage / "data/industries.json", enc(listing) + "\n")
         status = {k: meta[k] for k in ("year", "checked_at", "industry_count")}
         status["regional_cohorts"] = sum(len(p["areas"]) for p in items)
+        status["cohorts_by_area"] = {
+            area: sum(area in p["areas"] for p in items) for area in GEO
+        }
         write(stage / "data/status.json", json.dumps(status, indent=2) + "\n")
         with (stage / "data/benchmarks.csv").open(
             "w", encoding="utf-8", newline=""
@@ -659,7 +719,7 @@ def build(root=ROOT):
                 title,
                 desc,
                 comparison_header("../../", jump)
-                + report(p, meta)
+                + report(p, meta, places=places.get(code))
                 + intro
                 + browse(p, "../../", profiles, examples)
                 + sources(meta, p, "../../"),

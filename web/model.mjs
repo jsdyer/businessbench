@@ -32,10 +32,19 @@ export function industryText(text) {
     .replace(/\bphotography\b/g, "photographic")
     .trim().replace(/\s+/g, " ");
 }
+// Search hints only. Published NAICS codes and financial labels never change.
+const hints = {
+    "722512": "limited service restaurant fast food takeout take out cafe café coffee shop",
+    "6212": "dental practice dentistry",
+    "54192": "photographer photographers photo studio",
+    "23821": "electrician electricians",
+    "23822": "plumber plumbers hvac",
+    "54111": "law firm attorney",
+    "811111": "mechanic mechanics auto repair shop",
+    "5415": "software developers web design IT consulting",
+};
 export function industryMatches(code, text, terms) {
-  // ISED calls limited-service restaurants “limited-service eating places”.
-  const extra = code === "722512" ? " limited service restaurant fast food" : "";
-  const haystack = industryText(text) + extra;
+  const haystack = industryText(text) + " " + (hints[code] || "").toLowerCase();
   return terms.every(term => haystack.includes(term));
 }
 export function matching(items, query) {
@@ -203,4 +212,25 @@ export function marginDrivers(revenue, costs, group) {
     ? 100 - net - goods.published - overhead.published : null;
   return {goods, overhead, lease, residual, gap,
     caution: [0,2,3,4].some(i => group.q[i] === "E")};
+}
+
+// Express the published margin at the visitor's revenue. Keep the difference
+// exact to displayed cents. A rounded cutoff never selects one side.
+export function annualComparison(revenue, total, match) {
+  if (match?.status !== "inside" || !Number.isFinite(match.group?.margin)
+      || !Number.isFinite(revenue) || revenue < 30000 || revenue > 5000000
+      || !Number.isFinite(total) || total < 0) return null;
+  const actual = Math.round(revenue * 100) - Math.round(total * 100);
+  const scaled = Math.round(revenue * match.group.margin);
+  const delta = actual - scaled;
+  if (![actual, scaled, delta].every(Number.isSafeInteger)) return null;
+  return {actual:actual/100, scaled:scaled/100, delta:delta/100};
+}
+
+// A parent industry includes its children, even when both have separate reports.
+export function containsIndustry(parent, child) {
+  if (parent === child) return false;
+  const range = /^(\d{2})-(\d{2})$/.exec(parent);
+  return range ? child.slice(0, 2) >= range[1] && child.slice(0, 2) <= range[2]
+    : child.startsWith(parent);
 }

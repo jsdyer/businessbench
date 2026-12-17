@@ -39,7 +39,7 @@ def page(profiles, meta, examples):
 <p class="eyebrow">Business Bench · {meta['year']} · Canadian dollars</p>
 <h1>What’s left from $100 in sales?</h1>
 <p class="lead">Pick two industries to compare their margins, then see how many businesses actually earned a profit.</p>
-<nav class="pair-examples interactive" aria-label="National examples">{''.join(links)}</nav>
+<nav class="pair-examples interactive" aria-label="Compare another pair in this region">{''.join(links)}</nav>
 <p id="duo-loading" class="interactive" role="status">Loading {len(profiles):,} industry profiles…</p>
 <div id="duo-controls" hidden>
 <div class="choices">{controls}</div>

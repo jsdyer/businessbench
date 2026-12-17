@@ -12,8 +12,8 @@ from xml.etree import ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from chart import chart_data, location_chart, revenue_chart
-from build import BASE, build, margin, money, read_data, regional_margins
-from collectors.ised import dataset, discover, number, urls_for, revenue_edges
+from build import location_links, BASE, build, margin, money, read_data, regional_margins
+from collectors.ised import joined_rows, check_previous, dataset, discover, number, urls_for, revenue_edges
 
 
 class PublishedBenchmarks(unittest.TestCase):
@@ -99,6 +99,21 @@ class PublishedBenchmarks(unittest.TestCase):
         self.assertIn(self.meta['resources']['expenses'], page)
         self.assertIn(str(self.meta['year']), page)
         self.assertIn('What if rent rose 30%', page)
+
+    def test_local_examples_use_reviewed_groups_and_the_selected_region(self):
+        data = json.loads((ROOT / "config/main-street.json").read_text())
+        links = location_links(data, self.rows)
+        self.assertIn("Same industry", links["7225"]["scope"])
+        self.assertIn("Broader industry", links["722511"]["scope"])
+        self.assertNotIn("72", links)
+        self.assertEqual(links["722511"]["choices"]["59"]["url"],
+            "https://coolcode.ca/mainstreetcensus/?edition=33101176&industry=7225&a=5915004&b=5915022#result")
+        for code, choices in links.items():
+            self.assertEqual(set(choices["choices"]), set(self.rows[code]["areas"]))
+            self.assertIn(code[:4], data["groups"])
+        data["examples"]["59"][0]["id"] = "3506008"
+        with self.assertRaisesRegex(ValueError, "municipality"):
+            location_links(data, self.rows)
 
     def test_national_restaurant_location_counts_are_separate_from_financial_cohort(self):
         page = (self.site / 'records/7225/index.html').read_text()
@@ -199,6 +214,10 @@ class PublishedBenchmarks(unittest.TestCase):
         self.assertEqual(status["checked_at"], self.meta["checked_at"])
         self.assertIsNotNone(datetime.fromisoformat(status["checked_at"]).tzinfo)
         self.assertEqual(status["industry_count"], len(self.rows))
+        self.assertEqual(status["cohorts_by_area"]["00"], len(self.rows))
+        self.assertEqual(sum(status["cohorts_by_area"].values()), status["regional_cohorts"])
+        for area, count in status["cohorts_by_area"].items():
+            self.assertEqual(count, sum(area in p["areas"] for p in self.rows.values()))
 
 
 class SourceParsing(unittest.TestCase):
@@ -237,17 +256,50 @@ class SourceParsing(unittest.TestCase):
         with self.assertRaises(ValueError):
             urls_for({"resources": []}, 2025)
 
+    def test_join_is_order_independent_and_catches_equal_length_replays(self):
+        rows = [["3","7225","00"], ["3","7225","59"]]
+        expected = {("7225","00"), ("7225","59")}
+        self.assertEqual(len(list(joined_rows(rows[::-1],"profits",set(),expected))),2)
+        for corrupt, reason in [
+            ([rows[0], rows[0]], "repeated"),
+            ([rows[0]], "missing"),
+            ([rows[0], ["3","7225","12"]], "matching revenue"),
+            ([rows[0], ["","7225","59"]], "status"),
+        ]:
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                list(joined_rows(corrupt,"profits",set(),expected))
+
+    def test_same_year_lost_region_stops_refresh_even_if_all_tables_match(self):
+        import gzip
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            old = [{"code":"7225","aliases":["72251"],"areas":{"00":{},"59":{}}}]
+            (folder/"72.json.gz").write_bytes(gzip.compress(json.dumps(old).encode()))
+            (folder/"edition.json").write_text(json.dumps({"shards":["72.json.gz"]}))
+            split = [{"code":code,"aliases":[],"areas":{"00":{},"59":{}}} for code in ("7225","72251")]
+            check_previous(folder, split)
+            del split[1]["areas"]["59"]
+            with self.assertRaisesRegex(ValueError,"72251, area 59"):
+                check_previous(folder, split)
+
     def test_parser_keeps_year_and_rejects_malformed_rows(self):
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp) / "expenses"
-            file.write_text("inc,year\n3,2023\n2\n3,2024\n")
+            file.write_text("inc,code,area,year\n2\n,411190,00,2024\n3,54192,00,2024\n")
             self.assertEqual(
-                list(dataset(file, [(0, "inc"), (1, "year")], 2024)), [["3", "2024"]]
+                list(dataset(file, [(0, "inc"), (3, "year")], 2024)),
+                [["2", "411190", "00", "2024"], ["3", "54192", "00", "2024"]]
             )
             with self.assertRaisesRegex(ValueError, "malformed"):
                 list(dataset(file, [(0, "inc")], 2025))
             with self.assertRaisesRegex(ValueError, "changed field"):
                 list(dataset(file, [(0, "different")], 2024))
+            file.write_text("inc,code,area,year\n2\n,7225,59,2024\n")
+            with self.assertRaisesRegex(ValueError, "split record"):
+                list(dataset(file, [(0, "inc")], 2024))
+            file.write_text("inc,code,area,year\n3,7225,59,2023\n")
+            with self.assertRaisesRegex(ValueError, "unexpected year"):
+                list(dataset(file, [(0, "inc")], 2024))
 
 
 if __name__ == "__main__":

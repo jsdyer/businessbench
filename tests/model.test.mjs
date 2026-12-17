@@ -178,3 +178,33 @@ test("missing limits, profit, or revenue stay unavailable but zero profit surviv
   assert.equal(scale.bars[0],null);
   assert.equal(scale.bars[3].width,0);
 });
+
+import {annualComparison, containsIndustry} from "../web/model.mjs";
+
+test("revenue-matched annual illustration compares like sales, including losses and actual zeros", () => {
+  const matched = margin => ({status:"inside",group:{margin}});
+  assert.deepEqual(annualComparison(120000,84000,matched(-100*14600/174200)),
+    {actual:36000,scaled:-10057.41,delta:46057.41});
+  assert.deepEqual(annualComparison(120000,130000,matched(0)),{actual:-10000,scaled:0,delta:-10000});
+  assert.deepEqual(annualComparison(100000.55, 95000.05, matched(10)),{actual:5000.5,scaled:10000.06,delta:-4999.56});
+  for (const status of ["boundary","outside","missing"]) {
+    assert.equal(annualComparison(120000,84000,{status}),null);
+  }
+  assert.equal(annualComparison(120000,84000,matched(null)),null);
+  assert.equal(annualComparison(0,0,matched(10)),null);
+  assert.equal(annualComparison(90000,NaN,matched(10)),null);
+});
+
+test("broad NAICS groups can include narrower groups and combined sectors", () => {
+  assert.equal(containsIndustry("7225","722511"),true);
+  assert.equal(containsIndustry("722512","722511"),false);
+  assert.equal(containsIndustry("31-33","3211"),true);
+  assert.equal(containsIndustry("31-33","4111"),false);
+  assert.equal(containsIndustry("54","54"),false);
+});
+
+test("plain-language searches surface official industry names", () => {
+  const sample = [{code:"23821",name:"Electrical contractors",aliases:["238210"]}];
+  assert.deepEqual(matching(sample,"electrician"),sample);
+  assert.deepEqual(matching(sample,"electricians 238210"),sample);
+});

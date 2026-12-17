@@ -1,4 +1,4 @@
-import { sizeGroups, sizeMatch, sizeExplanation, expenseInputs, marginDrivers, gapText, amount, comparison, marginScale, matching, industryText, industryMatches, money, pct } from "./model.mjs";
+import { annualComparison, sizeGroups, sizeMatch, sizeExplanation, expenseInputs, marginDrivers, gapText, amount, comparison, marginScale, matching, industryText, industryMatches, money, pct } from "./model.mjs";
 const $ = (selector) => document.querySelector(selector);
 const root = document.body.dataset.root;
 const finder = $("#industry-find");
@@ -12,8 +12,25 @@ if (finder) {
   }, {once: true});
   let pending;
   let sequence = 0;
+  const links = () => [...document.querySelectorAll("#industry-matches a")];
+  function dismiss() {
+    sequence++;
+    finder.value = "";
+    $("#find-status").textContent = "";
+    $("#industry-matches").replaceChildren();
+    finder.focus();
+  }
+  $("#industry-matches").addEventListener("keydown", (event) => {
+    if (event.key === "Escape") return dismiss();
+    if (!["ArrowUp","ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    const options = links();
+    const next = options.indexOf(event.target) + (event.key === "ArrowUp" ? -1 : 1);
+    (options[next] || finder).focus();
+  });
   finder.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
+    if (event.key === "Escape") return dismiss();
     const first = $("#industry-matches a");
     if (first && ["ArrowDown", "Enter"].includes(event.key)) {
       event.preventDefault();
@@ -46,8 +63,16 @@ if (finder) {
       for (const row of rows.slice(0, 6)) {
         const li = document.createElement("li"),
           a = document.createElement("a");
-        a.href = root + "records/" + row.code + "/";
+        const region = $("#region");
+        const area = region?.value || "00";
+        a.href = root + "records/" + row.code + "/" + (area === "00" ? "" : "?area=" + area);
         a.textContent = row.name + " · " + row.code;
+        if (area !== "00") {
+          const scope = document.createElement("small");
+          scope.textContent = row.areas?.includes(area)
+            ? region.selectedOptions[0].text : "No regional figure · opens Canada";
+          a.append(scope);
+        }
         li.append(a);
         out.append(li);
       }
@@ -102,7 +127,7 @@ if (filter) {
 }
 const dataNode = $("#profile-data");
 if (dataNode) {
-  const { areas, geos, flow } = JSON.parse(dataNode.textContent);
+  const { areas, geos, flow, places = {} } = JSON.parse(dataNode.textContent);
   const region = $("#region"),
     form = $("#compare");
   const url = new URL(location.href);
@@ -163,12 +188,38 @@ if (dataNode) {
       item.querySelector("[data-match]").hidden = i !== match.index;
     });
   }
-  function drawMargins(personal, peer, revenue) {
+  function showAnnualImpact(projection, group, revenue) {
+    if (!projection) return;
+    const result = $("#annual-impact");
+    const dollars = new Intl.NumberFormat("en-CA", {style:"currency",currency:"CAD"});
+    const heading = document.createElement("h4");
+    heading.textContent = "At " + money(revenue) + " in annual sales";
+    const scope = document.createElement("small");
+    scope.textContent = geos[region.value] + " · " + group.range + " revenue group · " + pct(group.margin) + " net margin";
+    result.append(heading, scope);
+    for (const [label, value] of [
+      ["Your net result", projection.actual],
+      ["At your group’s margin", projection.scaled],
+      ["Difference", projection.delta],
+    ]) {
+      const line = document.createElement("div");
+      const figure = document.createElement("strong");
+      figure.textContent = (label === "Difference" && value > 0 ? "+" : "") + dollars.format(value);
+      line.append(label, figure);
+      result.append(line);
+    }
+    const explanation = document.createElement("small");
+    explanation.textContent = "This example applies the group’s unrounded margin to your sales. Your actual costs can differ.";
+    result.append(explanation);
+    result.hidden = false;
+  }
+  function drawMargins(personal, peer, revenue, total) {
     const panel = $("#margin-bars");
     const bars = [["Your margin", personal]];
     if (sizeRows.length) {
       const match = sizeMatch(sizeGroups(areas[region.value]), revenue);
       $("#size-answer").textContent = sizeExplanation(match, personal);
+      showAnnualImpact(annualComparison(revenue, total, match), match.group, revenue);
       $("#size-result").hidden = match.status === "outside";
       if (match.group && match.group.margin !== null)
         bars.push(["Your revenue range", match.group.margin]);
@@ -239,6 +290,8 @@ if (dataNode) {
   }
   function clearResult() {
     $("#answer").textContent = "";
+    $("#annual-impact").hidden = true;
+    $("#annual-impact").replaceChildren();
     $("#margin-bars").hidden = true;
     $("#margin-bars").replaceChildren();
     $("#cost-breakdown").hidden = true;
@@ -272,7 +325,7 @@ if (dataNode) {
         "Enter positive revenue and expenses of zero or more. Try $120,000.50 or 120000.50.";
       return;
     }
-    drawMargins(result.margin, peerMargin(areas[region.value]), revenue);
+    drawMargins(result.margin, peerMargin(areas[region.value]), revenue, costs.total);
     showDrivers(revenue, costs, areas[region.value]);
     const delta = result.diff;
     const message =
@@ -332,6 +385,20 @@ if (dataNode) {
     }
   }
   function update() {
+    $("#calc-place").textContent = geos[region.value];
+    const choice = places[region.value];
+    if ($("#local-counts")) {
+      $("#local-counts").hidden = $("#places-jump").hidden = !choice;
+      if (choice) {
+        $("#place-link").href = choice.url;
+        $("#place-link").textContent = choice.title;
+      }
+    }
+    const requested = new URL(location.href).searchParams.get("area");
+    $("#area-fallback").hidden = !requested || Object.hasOwn(areas, requested);
+    $("#area-fallback").textContent = $("#area-fallback").hidden ? "" :
+      "This industry has no published benchmark for the requested region. Showing Canada.";
+    if (finder?.value.trim()) finder.dispatchEvent(new Event("input"));
     const pair = new URL($("#compare-industries").href);
     pair.searchParams.set("area",region.value);
     for(const link of document.querySelectorAll('.find a[href*="compare/"],.top nav a[href*="compare/"],#compare-industries'))link.href=pair.href;
@@ -403,8 +470,32 @@ if (dataNode) {
     region.focus({ preventScroll: true });
     $("#financial-profile").scrollIntoView();
   });
+  const inputs = [...form.querySelectorAll("input")];
+  const demoButton = $("#try-example");
+  const exampleFields = new Set();
+  function demoState() {
+    demoButton.hidden = inputs.some(input => input.value.trim());
+    const tip = $("#demo-label");
+    tip.hidden = !exampleFields.size;
+    if (exampleFields.size === 2) tip.textContent = "Example amounts · Edit both figures to try your own.";
+    if (exampleFields.size === 1) tip.textContent = exampleFields.has("revenue")
+      ? "Revenue still uses the example amount." : "Expenses still use the example amount.";
+  }
+  demoButton.addEventListener("click", () => {
+    if (inputs.some(input => input.value.trim())) return;
+    $("#revenue").value = "120,000";
+    $("#expenses").value = "84,000";
+    exampleFields.add("revenue");
+    exampleFields.add("expenses");
+    demoState();
+    form.requestSubmit();
+    $("#answer").scrollIntoView({block:"center"});
+  });
   form.addEventListener("reset", () => {
     comparing = false;
+    exampleFields.clear();
+    $("#demo-label").hidden = true;
+    demoButton.hidden = false;
     clearResult();
   });
   form.addEventListener("submit", (e) => {
@@ -413,7 +504,9 @@ if (dataNode) {
     recalculate(true);
     previewSize();
   });
-  form.addEventListener("input", () => {
+  form.addEventListener("input", (event) => {
+    exampleFields.delete(event.target.id);
+    demoState();
     if (comparing) recalculate();
     previewSize();
   });
@@ -423,6 +516,9 @@ if (dataNode) {
     update();
   }
   window.addEventListener("popstate", restoreRegion);
-  window.addEventListener("pageshow", restoreRegion);
+  window.addEventListener("pageshow", () => {
+    demoButton.hidden = inputs.some(input => input.value.trim());
+    restoreRegion();
+  });
   update();
 }
