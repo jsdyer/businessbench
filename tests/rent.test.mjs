@@ -48,7 +48,7 @@ test('rounded limits, suppression, invalid means and missing regions stay distin
   assert.equal(estimate({...annual,wages:[100,null,0,0]},150000,0).payroll,null);
 });
 
-import {leaseSummary,returnToTowns} from '../web/rent-history.mjs';
+import {leaseSummary,returnToTowns,suggestedRent,regionNotice} from '../web/rent-history.mjs';
 test('annual target is subtracted once, monthly ceiling rounds down and gaps stay out',()=>{
   const rows=[
     {ed:{year:2024},model:estimate(annual,250000,40000)},
@@ -71,4 +71,26 @@ test('return to a known employer count edition with two distinct local IDs only'
   assert.equal(returnToTowns(q,'7225','59'),null);
   q.set('edition','33101176');q.set('b','5915001');
   assert.equal(returnToTowns(q,'7225','59'),null);
+});
+
+test('lease suggestions never exceed the matching year or profit target',()=>{
+  // The 2019 BC computer services estimate rounds above the limit.
+  const ceiling=200000*(67000+4500)/177700;
+  assert.equal(suggestedRent(ceiling,0),80472);
+  assert.equal(suggestedRent(ceiling,45000),35472);
+  for(const goal of [0,245.92,45000,ceiling]) {
+    const proposed=suggestedRent(ceiling,goal);
+    assert.ok(ceiling-proposed>=goal);
+    assert.ok(ceiling-(proposed+1)<goal);
+  }
+  for(const values of [[null,0],[0,1],[100,-1],[5000001,0],[3,NaN],[-0.1,0]])
+    assert.equal(suggestedRent(...values),null);
+});
+
+test('a Canada fallback is clearly identified without echoing arbitrary inputs',()=>{
+  const geos={'00':'Canada','11':'Prince Edward Island'};
+  assert.match(regionNotice('11','00',geos),/Prince Edward Island.*Showing Canada/);
+  assert.equal(regionNotice('11','11',geos),'');
+  assert.equal(regionNotice(null,'00',geos),'');
+  assert.doesNotMatch(regionNotice('arbitrary','00',geos),/arbitrary/);
 });

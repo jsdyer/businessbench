@@ -155,7 +155,7 @@ if (dataNode) {
         return;
       }
     }
-    await showHistory({code, name}, region.value);
+    await showHistory({code, name}, region.value, new URLSearchParams(location.search).get("area"));
   }
   function openLease() {
     if (location.hash === "#lease") lease.open = true;

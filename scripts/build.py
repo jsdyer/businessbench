@@ -414,7 +414,7 @@ def report(p, meta, featured=False, places=None):
 <noscript><p>JavaScript enables the private calculator and region selector. The national figures and regional summary below are available to read.</p></noscript>
 
 {regional_margins(p, year)}
-</section><script type="application/json" id="profile-data">{enc({"code":p["code"], "name":p["name"], "areas": areas, "geos": {k: GEO[k] for k in areas}, "flow": observations, "places": places["choices"] if places else {}})}</script>"""
+</section><script type="application/json" id="profile-data">{enc({"code":p["code"], "name":p["name"], "areas": areas, "geos": GEO, "flow": observations, "places": places["choices"] if places else {}})}</script>"""
 
 
 def browse(p, prefix, profiles, examples):

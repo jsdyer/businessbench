@@ -797,3 +797,5 @@ header { border-bottom: 4px solid #ec9862 }
   #lease #history-result {padding:.75rem}
   #rent-history .history-actions {gap:.45rem}
 }
+
+.lease-scope {background:#fff3d8;color:#6a3700;border-left:4px solid #ad5200;padding:.65rem .8rem;font-weight:600}

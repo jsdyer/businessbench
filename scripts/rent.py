@@ -60,7 +60,8 @@ def page(profiles, meta, examples):
 <input id="rent-find" type="search" placeholder="Try photography or 54192" autocomplete="off">
 <p id="rent-matches" role="status"></p>
 <label for="rent-industry">Industry</label><select id="rent-industry"></select>
-<label for="rent-area">Region</label><select id="rent-area"></select></div>
+<label for="rent-area">Region</label><select id="rent-area"></select>
+<p id="rent-scope" class="lease-scope" role="status" hidden></p></div>
 <div class="rent-adjust">
 <label for="rent-rate">Change annual rent by <strong id="rent-percent"></strong></label>
 <p id="rent-preview" aria-hidden="true"></p>
@@ -102,6 +103,7 @@ def historical(inline=False):
 <h2 id="history-heading">{'Test the same lease across years' if inline else 'Would the same rent have worked in other years?'}</h2>
 <p>Try the example or enter your own figures in CAD. We use costs from businesses with similar sales each year. Your figures stay here. {jump}</p>
 {copy}
+<p id="history-scope" class="lease-scope" role="status" hidden></p>
 <p id="history-return"></p>
 
 <div class="history-inputs">
@@ -114,12 +116,12 @@ def historical(inline=False):
 <div class="history-actions"><button id="history-reset" type="button">Reset example</button><a id="history-share">Link to this industry and region</a></div>
 <p id="history-result" role="status"></p>
 <div id="history-chart"></div>
-<p>Each estimate uses that year’s dollars and revenue range. Business mix, industry definitions and methods can change. Allow for rounding near break-even.</p>
+<p>Each estimate uses that year’s dollars and revenue range. Business mix, industry definitions and methods can change. Suggested rents round down to whole dollars so they stay within the modelled limit.</p>
 <details id="history-breakdown"{"" if inline else " open"}><summary>Revenue ranges, costs and sources by year</summary>
 <div id="history-cards"></div></details>
 <p id="history-related"></p>
 <details><summary>How to read these estimates</summary>
-<p>Break-even rent is the annual amount left after other costs. We add each group’s mean rent back to mean net profit, divide by mean revenue and apply that share to your sales. We subtract your proposed rent once. Your annual profit goal is the amount you want left after all costs. Zero means break-even. Switching the rent period converts the amount to the nearest cent. We subtract the goal from each break-even rent, then divide the smallest result by 12 and round down to a whole monthly dollar. The displayed amounts are estimates. A small difference could be due to rounding.</p>
+<p>Break-even rent is the annual amount left after other costs. Switching to monthly rent rounds the display to cents and keeps the original annual amount until you edit the rent. We add each group’s mean rent back to mean net profit, divide by mean revenue and apply that share to your sales. We subtract your proposed rent once. Your annual profit goal is the amount you want left after all costs. Zero means break-even. Switching the rent period converts the amount to the nearest cent. We subtract the goal from each break-even rent, then divide the smallest result by 12 and round down to a whole monthly dollar. The displayed amounts are estimates. A small difference could be due to rounding.</p>
 <p>Each benchmark uses the same industry code, matching industry name and region. Sales select a new revenue group each year. We skip gaps and values within $1,000 of an interior threshold. A missing record never becomes a national estimate. We also omit 203 groups with invalid revenue cutoffs in 2019 and four with out-of-range mean sales in 2021.</p>
 <p>These are separate examples in each year’s dollars. ISED cautions that methods can change across editions. Business mix, industry definitions and the value of a dollar can change too. These estimates cannot establish what a particular business earned.</p>
 <p>The payroll comparison combines two published cost lines, wages and benefits plus labour and commissions. Some commissions may go to outside workers. The source gives quality grades for industry totals only. Your figures stay in this tab and are omitted from every link.</p>

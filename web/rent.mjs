@@ -1,4 +1,4 @@
-import {setupHistory} from './rent-history.mjs';
+import {setupHistory,regionNotice} from './rent-history.mjs';
 import {matching, marginScale, money, pct, rentScenario} from './model.mjs';
 
 const el = id => document.getElementById('rent-' + id);
@@ -42,10 +42,15 @@ function start({rows, geos, editions}) {
   if (/^-?\d+$/.test(params.get('change')) && +params.get('change') >= -100 && +params.get('change') <= 200)
     rate.value = params.get('change');
 
+  // A temporary match while typing must not permanently change the region.
+  let preferred = params.get('area') || '00';
   function render() {
     const p = byCode.get(industry.value), change = +rate.value;
     for (const b of picks) b.setAttribute('aria-pressed', String(b.dataset.example === p?.code));
-    history(p,area.value);
+    const notice = p ? regionNotice(preferred, area.value, geos) : '';
+    el('scope').textContent = notice;
+    el('scope').hidden = !notice;
+    history(p,area.value,preferred);
     if (!p) return;
     for (const b of changes) b.setAttribute('aria-pressed', String(+b.dataset.rate === change));
     const row = p.areas[area.value], model = rentScenario(row,change);
@@ -74,9 +79,10 @@ function start({rows, geos, editions}) {
     el('limit').textContent = threshold(row,model);
   }
 
-  function regions(preferred) {
+  function regions() {
     const p = byCode.get(industry.value);
-    industry.disabled = area.disabled = rate.disabled = !p;
+    industry.disabled = !industry.options.length;
+    area.disabled = rate.disabled = !p;
     for (const b of changes) b.disabled = !p;
     document.querySelector('.rent-result').hidden = !p;
     area.replaceChildren();
@@ -88,25 +94,29 @@ function start({rows, geos, editions}) {
     }
     render();
   }
-  function list(code, preferred) {
+  function list(code, missing=false) {
     const found = matching(rows,filter.value);
     const options = found.map(r => new Option(r.name + ' · ' + r.code,r.code));
     industry.replaceChildren(...options);
     if (found.some(r => r.code === code)) industry.value = code;
-    el('matches').textContent = filter.value.trim() ?
+    if (missing) industry.selectedIndex = -1;
+    el('matches').textContent = missing ? 'The requested industry is unavailable. Select another industry to continue.' : filter.value.trim() ?
       (found.length ? found.length + ' matching industries' : 'No matches. Try a broader name or a code.') : '';
-    regions(preferred);
+    regions();
   }
   filter.value = '';
-  list(initial?.code || picks[0].dataset.example, params.get('area'));
-  filter.oninput = () => list('',area.value);
-  industry.onchange = () => regions(area.value);
-  area.onchange = render;
+  list(initial?.code || picks[0].dataset.example, Boolean(params.get('code') && !initial));
+  filter.oninput = () => list('');
+  industry.onchange = () => {
+    if (!filter.value.trim()) el('matches').textContent = '';
+    regions();
+  };
+  area.onchange = () => { preferred = area.value; render(); };
   rate.oninput = render;
   for (const b of changes) b.onclick = () => {rate.value = b.dataset.rate; render();};
   for (const b of picks) b.onclick = () => {
     filter.value = '';
-    list(b.dataset.example,area.value);
+    list(b.dataset.example);
   };
   el('loading').hidden = true;
   el('lab').hidden = false;

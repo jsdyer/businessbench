@@ -1,5 +1,19 @@
 import {amount, money, pct, sizeGroups, sizeMatch} from './model.mjs';
 
+export function regionNotice(requested,area,geos) {
+  if(!requested || requested===area || area!=='00') return '';
+  const name=Object.hasOwn(geos,requested)?geos[requested]:'the requested region';
+  return 'No benchmark for '+name+' in this industry. Showing Canada.';
+}
+
+// A suggested amount must meet the very same unrounded annual target
+// used when counting successful years, even after it is applied.
+export function suggestedRent(limit,goal) {
+  if(!Number.isFinite(limit) || !Number.isFinite(goal) || goal<0 || limit<goal) return null;
+  const annual=Math.floor(limit-goal);
+  return annual<=5000000 ? annual : null;
+}
+
 export function estimate(row,sales,rent) {
   if (!Number.isFinite(sales) || sales<30000 || sales>5000000 ||
       !Number.isFinite(rent) || rent<0 || rent>5000000) return {status:'invalid'};
@@ -62,7 +76,7 @@ function link(text,url) {
   return a;
 }
 function netLabel(net) {
-  return Math.abs(net)<.5?'Near break-even':money(Math.abs(net))+(net>0?' profit':' loss');
+  return Math.abs(net)<1?(net<0?'Loss under $1':'Near break-even'):money(Math.abs(net))+(net>0?' profit':' loss');
 }
 
 function drawChart(records,goal) {
@@ -115,8 +129,8 @@ function card(edition,row,model,choose,goal) {
   } else {
     const {band,net,limit,payroll,referenceRent,margin}=model;
     const note=netLabel(net);
-    block.append(make('strong',note,net<-.5?'negative':'positive'),
-      make('p',limit>=0?'Break-even rent '+money(limit):'A loss even at zero rent.'),
+    block.append(make('strong',note,net<0?'negative':'positive'),
+      make('p',limit>=0?'Break-even rent up to '+money(Math.floor(limit))+'/year':'A loss even at zero rent.'),
       make('p','Revenue group '+band,'band'));
     if(goal>0) block.append(make('p',limit>=goal?
       'For your goal, rent up to '+money(Math.floor((limit-goal)/12))+'/month.':
@@ -127,11 +141,12 @@ function card(edition,row,model,choose,goal) {
     }
     block.append(make('small','Group averages as a share of sales'),values);
     if(model.caution) block.append(make('small','Use caution. At least one industry total has quality grade E.'));
-    if(limit>=0 && limit<=5000000) {
-      const button=make('button','Try '+money(limit)+' rent');
+    const annual=suggestedRent(limit,goal);
+    if(annual!==null) {
+      const button=make('button','Try '+money(annual)+'/year'+(goal?' for your goal':''));
       button.type='button';
-      button.setAttribute('aria-label','Use '+edition.year+' break-even rent of '+money(limit));
-      button.onclick=()=>choose(Math.round(limit));
+      button.setAttribute('aria-label',button.textContent+' · '+edition.year);
+      button.onclick=()=>choose(annual);
       block.append(button);
     }
     if(row.counts) block.append(link(row.cities+' · Dec '+edition.year+' employer counts',row.counts));
@@ -147,7 +162,10 @@ export function setupHistory(editions,geos,{root="../",inline=false}={}) {
   const copy=document.getElementById('use-figures'), copyNote=document.getElementById('copy-note');
   let selection='', active, scroll=!inline&&location.hash==='#rent-history';
   const monthly=()=>period.value==='month';
+  // Do not change a close outcome merely by displaying the monthly equivalent.
+  let originalAnnual=null;
   function setRent(value) {
+    originalAnnual=null;
     period.value='year';
     rent.value=value;
     draw();
@@ -155,7 +173,7 @@ export function setupHistory(editions,geos,{root="../",inline=false}={}) {
   function draw(drag=false) {
     const revenue=amount(sales.value), target=amount(goal.value);
     el('unit').textContent=monthly()?'monthly':'annual';
-    const lease=Math.round(amount(rent.value)*(monthly()?1200:100))/100;
+    const lease=originalAnnual ?? Math.round(amount(rent.value)*(monthly()?1200:100))/100;
     const validSales=Number.isFinite(revenue)&&revenue>=30000&&revenue<=5000000;
     const validRent=Number.isFinite(lease)&&lease>=0&&lease<=5000000;
     const validGoal=Number.isFinite(target)&&target>=0;
@@ -200,18 +218,21 @@ export function setupHistory(editions,geos,{root="../",inline=false}={}) {
     el('cards').replaceChildren(...records.map(r=>card(r.ed,r.row,r.model,setRent,target)));
   }
   for(const input of [sales,rent,goal]) input.oninput=()=>{
+    if(input===rent) originalAnnual=null;
     if(copyNote) copyNote.textContent='';
     draw();
   };
   period.onchange=()=>{
     const value=amount(rent.value);
     if(Number.isFinite(value)) {
-      const converted=monthly()?value/12:value*12;
-      rent.value=monthly()&&value<=5000000?Math.min(converted,416666.66).toFixed(2):converted.toFixed(2);
+      const converted=monthly()?value/12:(originalAnnual ?? value*12);
+      rent.value=converted.toFixed(2);
     }
+    originalAnnual=monthly()&&Number.isFinite(value)?value:null;
     draw();
   };
   slider.oninput=()=>{
+    originalAnnual=null;
     rent.value=slider.value;
     draw(true);
   };
@@ -225,7 +246,10 @@ export function setupHistory(editions,geos,{root="../",inline=false}={}) {
     copyNote.textContent='Copied sales and annual rent only. Fill in any missing amounts here. '+
       'Changes above won’t update this copy.';
   };
-  return async function update(profile,area) {
+  return async function update(profile,area,requested) {
+    const scope=regionNotice(requested,area,geos);
+    el('scope').hidden=!scope;
+    el('scope').textContent=scope;
     const id=profile?profile.code+'-'+area:'';
     if(id===selection) return;
     selection=id;
@@ -238,7 +262,10 @@ export function setupHistory(editions,geos,{root="../",inline=false}={}) {
     el('result').textContent='Checking annual revenue groups…';
     el('share').href=inline?'?area='+area+'#lease':'?'+new URLSearchParams({code:profile.code,area})+'#rent-history';
     el('return').replaceChildren();
-    const towns=returnToTowns(new URLSearchParams(location.search),profile.code,area);
+    // Local employer counts can exist even when ISED withheld the regional
+    // financial figures. Leave a way back without claiming a regional match.
+    const fromArea=scope && Object.hasOwn(geos,requested) ? requested : area;
+    const towns=returnToTowns(new URLSearchParams(location.search),profile.code,fromArea);
     if(towns) el('return').append(link('Return to your towns · '+towns.label+' employer counts',towns.url));
     draw();
     const sector=profile.code.slice(0,2);
