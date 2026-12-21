@@ -1,0 +1,221 @@
+/* Industry rent simulator and the private multi-year lease comparison. */
+.rent-page h1 {
+  max-width: none;
+  font-size: clamp(2rem, 4.2vw, 3.55rem);
+  text-wrap: balance;
+}
+.rent-page .lead { max-width: 75ch }
+.rent-page .rent-panel,
+.rent-page .rent-table,
+#rent-history,
+#lease {
+  --inset: clamp(1rem, 2.1vw, 1.6rem);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+}
+#rent-lab, #rent-history { scroll-margin-top: 1rem }
+.rent-controls, .rent-result, .rent-table, #rent-history { padding: var(--inset) }
+.rent-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .65rem;
+  margin-bottom: .9rem;
+}
+.rent-shortcuts .rent-picks { margin: 0 }
+.rent-picks { gap: .4rem }
+.rent-picks button {
+  font-size: .91rem;
+  border-radius: 2rem;
+  min-height: 2.6rem;
+  color: var(--deep);
+  border: 1px solid #adc3b9;
+  background: var(--white);
+  padding: .4rem .85rem;
+}
+.rent-picks button:hover { background: var(--mint); color: var(--deep) }
+.rent-picks button[aria-pressed=true] {
+  border-color: var(--deep);
+  background: var(--deep);
+  color: white;
+}
+.rent-picks button[aria-pressed=true]::before { content: none }
+.rent-controls, .lease-inputs { min-width: 0 }
+.rent-fields label, .history-inputs label { font-size: .94rem }
+.rent-fields input, .rent-fields select { margin-bottom: .75rem; min-height: 2.8rem }
+#rent-matches { font-size: .9rem; color: var(--green) }
+#rent-matches:empty, #copy-note:empty,
+#rent-lab:has(.rent-result[hidden]) :is(.rent-adjust,.lease-jump) {
+  display: none;
+}
+.rent-adjust {
+  order: 0;
+  padding-top: .75rem;
+  margin-top: .25rem;
+  border-top: 1px solid var(--line);
+}
+.rent-adjust label {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+  margin-bottom: 0;
+}
+#rent-percent, #history-value {
+  color: var(--green);
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+#rent-rate, #history-slider {
+  display: block;
+  background: transparent;
+  accent-color: var(--green);
+  min-height: 2.75rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.rent-adjust .rent-picks button { flex: auto; padding-inline: .45rem; border-radius: 8px }
+#rent-preview {
+  display: none;
+  margin: .75rem 0;
+  border: none;
+  border-radius: 8px;
+  background: var(--mint);
+  color: var(--deep);
+  font-size: .9rem;
+}
+.lease-jump, .history-actions a { font-size: .92rem; font-weight: bold }
+.rent-result {
+  background: var(--deep);
+  color: var(--white);
+  font-size: .96rem;
+}
+.rent-result a { color: var(--mint); font-weight: bold }
+.rent-result :focus-visible { outline-color: var(--gold) }
+#rent-group { font-size: 1.04rem; margin-bottom: .1rem }
+.rent-axis, #rent-warning, .rent-result small { color: #c0dfd5; font-size: .86rem }
+#rent-warning.caution { color: #ffda99; font-size: .96rem }
+#rent-head {
+  color: var(--gold);
+  font-size: clamp(1.85rem, 3.3vw, 2.7rem);
+  margin-block: 1rem .4rem;
+}
+#rent-chart { margin-top: 1.25rem }
+#rent-chart p { font-weight: bold; margin-bottom: .35rem }
+#rent-chart div { height: 1.05rem; background: #2f6358 }
+#rent-chart .gain { background: #90e9be }
+#rent-chart .loss, #history-chart .year-track .loss {
+  background: repeating-linear-gradient(120deg, #ffb184 0 5px, #c05a34 5px 8px);
+}
+#rent-limit {
+  margin-top: 1rem;
+  padding-block: .85rem;
+  border-top: 1px solid #528175;
+}
+.rent-table td:last-child { background: var(--mint); font-weight: bold }
+.rent-table caption { margin: .6rem 0 }
+#lease { background: var(--mint) }
+#lease > summary { color: var(--deep); padding: .2rem .3rem }
+#lease #rent-history { border: 0 }
+.lease-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: var(--inset);
+  margin-block: 1.15rem;
+}
+.lease-inputs { border: 1px solid var(--line); border-radius: 12px; padding: var(--inset) }
+.lease-privacy {
+  background: var(--mint);
+  color: var(--deep);
+  font-size: .9rem;
+  font-weight: bold;
+  border-radius: 7px;
+  padding: .65rem .85rem;
+  margin: 0 0 .85rem;
+}
+.history-inputs { grid-template-columns: repeat(2,minmax(0,1fr)) }
+.history-inputs input, .history-inputs select { min-height: 2.8rem }
+#lease-goal-hint { color: var(--muted) }
+.lease-slider { margin: .8rem 0 0; padding-top: .7rem; border-top: 1px solid var(--line) }
+#history-reset, #use-figures { color: var(--deep); background: var(--white); border: 1px solid #adc3b9 }
+#history-reset:hover, #use-figures:hover { color: var(--white); background: var(--green) }
+#rent-history #history-result {
+  margin-top: 0;
+  padding: var(--inset);
+  background: var(--deep);
+  color: white;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#history-result small { color: #c0dfd5 }
+#history-result strong {
+  font: 400 clamp(1.4rem, 2vw, 1.8rem)/1.15 var(--display);
+  margin-block: .45rem;
+  color: var(--gold);
+}
+#history-chart h3 { margin-bottom: .3rem }
+#history-chart p, #history-chart .no-model { font-size: .9rem; color: var(--muted) }
+#history-chart .year-result {
+  padding-block: .1rem;
+  grid-template-columns: 3rem 1fr 8.5rem;
+  font-size: .93rem;
+}
+#history-chart .year-result button { color: var(--green); font-weight: bold }
+#history-chart .year-result:hover { background: #f0f6f1 }
+#history-chart .year-track { background: #e7eee9 }
+#history-chart .year-track .gain { background: #218463 }
+#history-chart .year-result > span:last-child { font-weight: bold }
+#history-cards article { background: #f8faf7; padding: 1rem; overflow-wrap: anywhere }
+#history-cards h3 { font-size: 1.45rem }
+#history-cards :is(h3, .positive) { color: var(--deep) }
+#history-cards article:focus { outline-color: var(--green) }
+#history-cards dl { padding-block: .45rem; border-block: 1px solid var(--line) }
+#history-cards button { padding-inline: .5rem; min-height: 2.75rem }
+@media (max-width: 54rem) {
+  .lease-workspace { grid-template-columns: minmax(0,1fr) }
+  .lease-inputs { padding: 0; border: 0 }
+}
+@media (max-width: 760px) {
+  .rent-panel .rent-controls { display: block }
+  .rent-panel:has(#rent-warning:not(.caution)) #rent-preview { display: block; margin-bottom: 0 }
+  .rent-shortcuts .rent-picks { display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .rent-picks button { padding: .3rem; font-size: .84rem; line-height: 1.15 }
+  .rent-adjust .rent-picks {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr 1fr 1.15fr;
+    margin-bottom: 0;
+    gap: .25rem;
+  }
+  .rent-adjust .rent-picks button { padding: .3rem .1rem }
+  #lease[open] { padding: .6rem }
+  #lease #rent-history { padding: .8rem }
+  .history-inputs { gap: .65rem }
+}
+@media (max-width: 540px) {
+  #history-chart .year-result { grid-template-columns: auto 1fr; gap: 0 .35rem; padding-bottom: .55rem }
+  #lease[open] { background: var(--white); padding: 0; border: none }
+  #lease[open] > summary { background: var(--mint); padding: .8rem; border-radius: 10px }
+  #lease #rent-history { padding: 0 }
+  #lease .history-inputs input, #lease .history-inputs select { padding-inline: .35rem }
+  #history-result strong { font-size: 1.35rem }
+  .rent-fields label, .history-inputs label { font-size: .88rem }
+}
+@media (max-width: 375px) {
+  .rent-shortcuts .rent-picks { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .rent-adjust .rent-picks { display: flex }
+  .rent-adjust .rent-picks button { flex: 1 1 30% }
+}
+@media print {
+  /* Print the public example only. The historical test accepts private amounts. */
+  .rent-page #rent-history, .rent-shortcuts, .rent-page .rent-controls { display: none !important }
+  .rent-page .rent-panel { display: block; break-inside: avoid }
+  .rent-page .rent-result { background: white; color: black }
+  .rent-result :is(#rent-head, #rent-warning, a, small, .rent-axis) { color: black }
+  #rent-chart div { print-color-adjust: exact }
+}

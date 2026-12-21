@@ -1,12 +1,27 @@
+import {updateScenario} from "./scenario.mjs";
 import {setupHistory} from "./rent-history.mjs";
-import { overallExplanation, annualComparison, sizeGroups, sizeMatch, sizeExplanation, expenseInputs, marginDrivers, gapText, amount, comparison, marginScale, matching, industryText, industryMatches, money, pct } from "./model.mjs";
+import { overallExplanation, annualComparison, sizeGroups, sizeMatch, sizeExplanation, expenseInputs, marginDrivers, gapText, amount, comparison, marginScale, matching, money, pct } from "./model.mjs";
 const $ = (selector) => document.querySelector(selector);
 const root = document.body.dataset.root;
+const menu = $("#site-toggle");
+menu.hidden = false;
+menu.addEventListener("click", () => menu.setAttribute("aria-expanded", menu.getAttribute("aria-expanded") !== "true"));
+document.querySelector(".top").addEventListener("keydown", e => {
+  if (e.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+    menu.setAttribute("aria-expanded", "false");
+    menu.focus();
+  }
+});
+for (const link of document.querySelectorAll("#site-nav a")) {
+  const path = new URL(link.href).pathname;
+  if (location.pathname === path || (path.endsWith("/") && location.pathname.startsWith(path))) {
+    link.setAttribute("aria-current", location.pathname === path ? "page" : "location");
+  }
+}
 const finder = $("#industry-find");
 if (finder) {
-  // The shared script inserts its notice beside the first heading. The home
-  // notice also has dates and rotating examples. Keep it below the figures
-  // so those extras never move the industry picker or the selected name.
+  // Keep the shared dates and commitments below the public statement.
+  // The profile and the example then have identical finder positions.
   window.addEventListener("DOMContentLoaded", () => {
     const notice = $("main cc-notice");
     if (notice) $(".report-links")?.after(notice);
@@ -14,11 +29,14 @@ if (finder) {
   let pending;
   let sequence = 0;
   const links = () => [...document.querySelectorAll("#industry-matches a")];
-  function dismiss() {
+  function closeMatches() {
     sequence++;
-    finder.value = "";
     $("#find-status").textContent = "";
     $("#industry-matches").replaceChildren();
+  }
+  function dismiss() {
+    finder.value = "";
+    closeMatches();
     finder.focus();
   }
   $("#industry-matches").addEventListener("keydown", (event) => {
@@ -29,17 +47,39 @@ if (finder) {
     const next = options.indexOf(event.target) + (event.key === "ArrowUp" ? -1 : 1);
     (options[next] || finder).focus();
   });
+  function choose() {
+    if (!finder.value.trim()) {
+      finder.focus();
+      $("#find-status").textContent = "Try an industry name like restaurants or a code like 7225.";
+      return;
+    }
+    const first = links()[0];
+    if (first) first.click();
+    else search(true);
+  }
+  $("#industry-go").addEventListener("click", choose);
+  const lookup = $(".lookup");
+  document.addEventListener("pointerdown", e => {
+    if (!lookup.contains(e.target)) closeMatches();
+  });
+  document.addEventListener("focusin", e => {
+    if (!lookup.contains(e.target)) closeMatches();
+  });
+  finder.addEventListener("focus", () => {
+    if (finder.value.trim() && !links().length) search();
+  });
   finder.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
     if (event.key === "Escape") return dismiss();
     const first = $("#industry-matches a");
-    if (first && ["ArrowDown", "Enter"].includes(event.key)) {
+    if (event.key === "Enter" || (first && event.key === "ArrowDown")) {
       event.preventDefault();
-      if (event.key === "Enter") first.click();
+      if (event.key === "Enter") choose();
       else first.focus();
     }
   });
-  finder.addEventListener("input", async () => {
+  finder.addEventListener("input", () => search());
+  async function search(openFirst = false) {
     const request = ++sequence;
     const out = $("#industry-matches");
     const status = $("#find-status");
@@ -49,6 +89,7 @@ if (finder) {
       return;
     }
     try {
+      status.textContent = "Finding industries…";
       pending ??= fetch(root + "data/industries.json").then((r) => {
         if (!r.ok) throw Error();
         return r.json();
@@ -56,10 +97,8 @@ if (finder) {
       const rows = matching(await pending, finder.value);
       if (request !== sequence) return;
       status.textContent = rows.length
-        ? rows.length.toLocaleString() +
-          " matching profiles. Showing " +
-          Math.min(6, rows.length) +
-          "."
+        ? rows.length.toLocaleString() + (rows.length === 1 ? " match" : " matches") +
+          (rows.length > 6 ? " · Top 6 shown" : "")
         : "No matching published industry. Try a broader industry name or NAICS code.";
       for (const row of rows.slice(0, 6)) {
         const li = document.createElement("li"),
@@ -77,54 +116,23 @@ if (finder) {
         li.append(a);
         out.append(li);
       }
+      if (rows.length > 6) {
+        const li = document.createElement("li"), more = document.createElement("a");
+        const params = new URLSearchParams({q: finder.value.trim()});
+        if ($("#region").value !== "00") params.set("area", $("#region").value);
+        more.href = root + "records/#" + params;
+        more.textContent = "See all matches in the directory →";
+        li.append(more);
+        out.append(li);
+      }
+      if (openFirst && rows.length) links()[0].click();
     } catch {
       pending = null;
       if (request !== sequence) return;
       status.textContent =
         "Open all industry profiles below to browse the saved edition.";
     }
-  });
-}
-const filter = $("#directory-filter");
-if (filter) {
-  const rows = [...document.querySelectorAll("[data-search]")];
-  const list = $(".directory");
-  let pinned;
-  function showMatches() {
-    const query = filter.value.toLowerCase().trim();
-    const terms = industryText(query).split(" ");
-    let count = 0, exact;
-    for (const row of rows) {
-      row.hidden = !industryMatches(row.dataset.code, row.dataset.search, terms);
-      if (!row.hidden) {
-        count++;
-        if (/^\d+$/.test(query) && row.dataset.search.split(" ").includes(query)) exact = row;
-      }
-    }
-    // Keep a matching NAICS code above broader text matches. Restore the
-    // original reading order when the filter changes or is cleared.
-    if (exact !== pinned) {
-      if (pinned) list.append(...rows);
-      if (exact) list.prepend(exact);
-      pinned = exact;
-    }
-    $("#directory-count").textContent = count
-      ? count.toLocaleString() + (count === 1 ? " profile" : " profiles")
-      : "0 profiles. Try a shorter name or another NAICS code.";
   }
-  function readSearch() {
-    filter.value = new URLSearchParams(location.hash.slice(1)).get("q") || "";
-    showMatches();
-  }
-  filter.addEventListener("input", () => {
-    showMatches();
-    const q = filter.value.trim();
-    const url = new URL(location.href);
-    url.hash = q ? new URLSearchParams({q}).toString() : "";
-    history.replaceState(null, "", url);
-  });
-  window.addEventListener("hashchange", readSearch);
-  readSearch();
 }
 const dataNode = $("#profile-data");
 if (dataNode) {
@@ -267,6 +275,21 @@ if (dataNode) {
         bars.push(["Your revenue range", match.group.margin]);
     }
     bars.push([geos[region.value] + " benchmark · all sizes", peer]);
+    const references = document.createElement("span");
+    references.className = "references";
+    for (const [label, value] of bars.slice(1)) {
+      const item = document.createElement("span");
+      const rate = document.createElement("b");
+      rate.textContent = pct(value);
+      item.append(label, rate);
+      references.append(item);
+    }
+    if (peer !== null && [row.q[0], row.q[2]].includes("E")) {
+      const caution = document.createElement("small");
+      caution.textContent = "Grade E · use with caution";
+      references.lastElementChild.append(caution);
+    }
+    $("#answer").append(references);
     const scale = marginScale(...bars.map(([, value]) => value));
     panel.style.setProperty("--zero", scale.zero + "%");
     for (const [i, [label, value]] of bars.entries()) {
@@ -334,7 +357,8 @@ if (dataNode) {
       ? "Use caution. A benchmark cost, revenue or profit figure has quality grade E." : "";
     $("#cost-breakdown").hidden = false;
   }
-  function clearResult() {
+  function clearResult(keepScenario = false) {
+    if (!keepScenario) updateScenario();
     $("#answer").textContent = "";
     $("#annual-impact").hidden = true;
     $("#annual-impact").replaceChildren();
@@ -350,8 +374,8 @@ if (dataNode) {
     for (const selector of ["#cost-lines", "#cost-scope", "#cost-balance", "#cost-warning"])
       $(selector).replaceChildren();
   }
-  function recalculate(submitted = false) {
-    clearResult();
+  function recalculate(submitted = false, keepScenario = false) {
+    clearResult(keepScenario);
     if (!form.checkValidity()) return;
     const revenue = amount($("#revenue").value);
     const raw = {
@@ -371,6 +395,7 @@ if (dataNode) {
       return;
     }
     drawMargins(result, areas[region.value], revenue, costs.total);
+    if (!keepScenario) updateScenario(revenue, costs.total);
     showDrivers(revenue, costs, areas[region.value]);
   }
   function updateRevenueChart(area) {
@@ -422,10 +447,21 @@ if (dataNode) {
     $("#area-fallback").hidden = !requested || Object.hasOwn(areas, requested);
     $("#area-fallback").textContent = $("#area-fallback").hidden ? "" :
       "This industry has no published benchmark for the requested region. Showing Canada.";
-    if (finder?.value.trim()) finder.dispatchEvent(new Event("input"));
+    const area = region.value;
+    for (const shortcut of document.querySelectorAll("[data-code-link]")) {
+      shortcut.href = root + "records/" + shortcut.dataset.codeLink + "/" + (area === "00" ? "" : "?area=" + area);
+    }
+    for (const link of document.querySelectorAll(".all-industries, #site-nav a[href*='records/']")) {
+      link.href = root + "records/" + (area === "00" ? "" : "#area=" + area);
+    }
+    if (finder?.value.trim() && $(".lookup").contains(document.activeElement)) {
+      finder.dispatchEvent(new Event("input"));
+    }
     const pair = new URL($("#compare-industries").href);
     pair.searchParams.set("area",region.value);
-    for(const link of document.querySelectorAll('.find a[href*="compare/"],.top nav a[href*="compare/"],#compare-industries'))link.href=pair.href;
+    for (const link of document.querySelectorAll('.top nav a[href*="compare/"],#compare-industries')) {
+      link.href = pair.href;
+    }
     const rent = new URL($("#rent-link").href);
     rent.searchParams.set("area", region.value);
     $("#rent-link").href = rent.href;
@@ -455,8 +491,9 @@ if (dataNode) {
     const record = new URL(link.dataset.record);
     if (region.value !== "00") record.searchParams.set("area", region.value);
     link.textContent = record.href;
+    $(".print-source span").textContent = record.href;
     const comparison = $("#national-comparison");
-    comparison.hidden = region.value === "00";
+    comparison.hidden = $("#national-jump").hidden = region.value === "00";
     if (!comparison.hidden) {
       $("#selected-name").textContent = geos[region.value];
       $('[data-local="revenue"]').textContent = money(row.mean[0]);
@@ -468,9 +505,11 @@ if (dataNode) {
       $("#region-link").href = record.href + "#financial-profile";
     }
     citation.querySelector('[role="status"]').textContent = "";
-    if (comparing) recalculate();
+    // Changing the comparison region leaves the private trial amounts alone.
+    if (comparing) recalculate(false, true);
     previewSize();
   }
+  $("#print-profile").addEventListener("click", () => window.print());
   region.addEventListener("change", () => {
     const next = new URL(location.href);
     if (region.value === "00") next.searchParams.delete("area");
@@ -529,6 +568,9 @@ if (dataNode) {
     e.preventDefault();
     comparing = true;
     recalculate(true);
+    if ($("#answer").textContent && $("#answer").getBoundingClientRect().bottom > innerHeight) {
+      $("#answer").scrollIntoView({block: "center"});
+    }
     previewSize();
   });
   form.addEventListener("input", (event) => {

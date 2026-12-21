@@ -134,27 +134,29 @@ def highlights(profiles, year):
             'percentage, but a large loss can outweigh several small profits. Open a profile for grades and regional comparisons.</p></section>')
 
 
-def finder(prefix):
-    return (
-        f'<div class="find"><div class="interactive"><label for="industry-find">Find your industry</label><input id="industry-find" type="search" '
-        'autocomplete="off" aria-controls="industry-matches" aria-describedby="find-status" placeholder="Try restaurants or 7225"><span id="find-status" role="status"></span>'
-        '<ul class="pick-list" id="industry-matches"></ul></div>'
-        + a(prefix + "records/", "Browse all industries")
-        + ' · ' + a(prefix + "compare/", "Compare two industries")
-        + "</div>"
-    )
-
-
-def comparison_header(prefix, jump, *, home=False):
-    # The profile's own industry name is its main heading. Keep the prompt
-    # and search in exactly the same position as on the example page.
+def comparison_header(prefix, year, profiles, shortcuts, *, home=False):
+    # Keep the finder in the same position when the selected industry changes.
     tag = "h1" if home else "p"
-    return (
-        '<div class="hero"><div><p class="eyebrow">Canadian small-business benchmarks</p>'
-        f'<{tag} class="comparison-prompt">How does your business compare?</{tag}>'
-        '<p class="lead">Pick an industry to compare revenue, expenses and profit margin with businesses in your region.</p></div>'
-        + finder(prefix) + jump + "</div>"
+    picks = "".join(
+        f'<a data-code-link="{code}" href="{prefix}records/{code}/">{escape(label)}</a>'
+        for code, label in shortcuts.items() if code in profiles
     )
+    return f"""<div class="hero">
+<div class="intro"><p class="eyebrow">Canadian benchmarks · {year}</p>
+<{tag} class="comparison-prompt">How does your business <em>compare?</em></{tag}>
+<p class="lead">See sales, expenses and profit margins for small businesses in your industry and region.</p></div>
+<img class="machine" src="{prefix}adding-machine.webp" alt="" fetchpriority="high">
+<div class="find">
+<div class="interactive lookup">
+<label class="visually-hidden" for="industry-find">Find your industry</label>
+<div class="search-line">
+<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input id="industry-find" type="search" autocomplete="off" aria-controls="industry-matches" aria-describedby="find-status" placeholder="Industry name or NAICS code">
+<button id="industry-go" type="button" aria-label="Search and open the first matching industry">Search <span aria-hidden="true">→</span></button></div>
+<div class="results"><span id="find-status" role="status"></span>
+<ul class="pick-list" id="industry-matches"></ul></div></div>
+<div class="shortcuts">{picks}
+<a class="all-industries" aria-label="Browse all industries · {len(profiles):,} profiles" href="{prefix}records/">Browse all {len(profiles):,} <span aria-hidden="true">→</span></a></div></div></div>"""
 
 
 def sources(meta, profile, prefix):
@@ -330,7 +332,7 @@ def location_panel(places):
 <small>Start with these two places or choose your own.</small></div></aside>"""
 
 
-def report(p, meta, featured=False, places=None, industry_name=None):
+def report(p, meta, featured=False, places=None, industry_name=None, jump=""):
     year = meta["year"]
     areas = p["areas"]
     ca = areas["00"]
@@ -348,6 +350,7 @@ def report(p, meta, featured=False, places=None, industry_name=None):
         extra_links += a("#regional-margins", "Compare regional margins")
     if p["code"] in {"722511", "722512"}:
         extra_links += a("../7225/#restaurant-count", "Restaurant location counts")
+    prefix = "./" if featured else "../../"
     observations = chart_data(areas)
     table_rows = "".join(
         f'<tr><th scope="row">{label}</th><td class="amount" data-money="{i}">{money(ca["mean"][i])}</td>'
@@ -357,35 +360,35 @@ def report(p, meta, featured=False, places=None, industry_name=None):
     return f"""<section class="report" id="financial-profile"><div class="report-top"><div><p class="eyebrow">{heading} · {year} · NAICS {p["code"]}</p>
 <{tag} class="industry-name">{escape(industry_name or p["name"])}</{tag}><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
 <p hidden id="area-fallback" role="status"></p>
-<div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong></div><div class="kpi"><span>Net profit margin</span><strong id="headline-margin">{pct(margin(ca))}</strong><small id="margin-warning"{'' if margin(ca) is not None and 'E' in (ca['q'][0], ca['q'][2]) else ' hidden'}>Use with caution · grade E</small></div><div class="kpi"><span>Businesses profitable</span><strong id="profit-share">{pct(ca["profitable"])}</strong></div></div>
-<div id="national-comparison" hidden aria-live="polite" aria-atomic="true">
-<h3><span id="selected-name"></span> compared with Canada</h3>
-<p id="margin-gap"></p>
-<table><thead><tr><th scope="col">Measure</th><th scope="col">Selected region</th><th scope="col">Canada</th></tr></thead>
-<tbody><tr><th scope="row">Mean revenue</th><td data-local="revenue"></td><td>{money(ca["mean"][0])}</td></tr>
-<tr><th scope="row">Net margin</th><td data-local="margin"></td><td>{pct(margin(ca))}</td></tr>
-<tr><th scope="row">Profitable businesses</th><td data-local="profitable"></td><td>{pct(ca["profitable"])}</td></tr></tbody></table>
-<p>Canada includes this region. The gap uses unrounded margins. <a id="region-link">Link to this regional benchmark</a></p></div>
-<div class="report-links"><a class="interactive action" href="#compare">Compare my margin</a><a class="interactive" href="#lease">Test a lease by year</a><a href="#revenue-chart">Follow $100 in sales</a><a class="interactive" href="#industry-find">Change industry</a><a href="#by-revenue">Profit by revenue range</a><a id="compare-industries" href="{"./" if featured else "../../"}compare/?left={p["code"]}">Compare this industry with another</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a><a id="past-rent" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}#rent-history">Compare break-even rent by year</a>{extra_links}<a href="#related-industries">Related industries</a><a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
+<div class="print-title">Business Bench · Canadian small business benchmarks</div>
+<div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong><small>Annual sales · CAD</small></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong><small>Annual costs · CAD</small></div><div class="kpi"><span>Net profit margin</span><strong id="headline-margin">{pct(margin(ca))}</strong><small>Net result <b data-money="2">{money(ca["mean"][2])}</b></small><small id="margin-warning"{'' if margin(ca) is not None and 'E' in (ca['q'][0], ca['q'][2]) else ' hidden'}>Use with caution · grade E</small></div><div class="kpi"><span>Profitable firms</span><strong id="profit-share">{pct(ca["profitable"])}</strong><small>Share reporting a profit</small></div></div>
+<a id="national-jump" href="#national-comparison" hidden><span id="margin-gap"></span> <b>Compare with Canada ↓</b></a>
+<div class="report-links">
+<a class="interactive action" href="#compare">Compare my margin</a>
+<a href="#revenue-chart">Follow $100<span> in sales</span></a>
+<a class="interactive" href="#lease">Test a lease<span> by year</span></a>
+<a href="#report-guide">More<span> in this report</span> ↓</a>
+<button class="interactive" id="print-profile" type="button" title="Print the public benchmark without your private figures"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9V3h12v6M6 17H2V9h20v8h-4M6 14h12v7H6zM17 11.5h2"/></svg>Print<span> benchmark</span></button>
+</div>
 <div class="columns">
-{revenue_chart(p, year, observations)}
 <form class="compare interactive" id="compare" tabindex="-1"><p class="eyebrow">Private calculator · {year} · <span id="calc-place">Canada</span></p><h3>Compare your margin</h3>
 <p id="calc-title">{escape(p["name"])}</p>
-<p>Enter a year of sales and costs in CAD. Your figures stay in this tab.</p>
-<button type="button" id="try-example">Try $120,000 in sales and $84,000 in costs</button>
+<p>Compare annual figures in CAD, then try a change in sales or costs. Your figures stay in this tab.</p>
+<button type="button" id="try-example">Try an example<span> · $120,000 sales, $84,000 costs</span></button>
 <p id="demo-label" hidden>Example amounts · Edit either figure to try your own.</p>
-<label for="revenue">Your annual revenue ($)</label><input id="revenue" type="text" autocomplete="off" inputmode="decimal" required maxlength="40" placeholder="e.g. $120,000.00">
-<p id="size-preview" hidden><span aria-live="polite"></span> <a href="#by-revenue">View ranges</a></p>
-<label for="expenses">Your total annual expenses ($)</label><input id="expenses" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="e.g. $84,000.00">
+<div class="amounts"><div><label for="revenue">Revenue ($)</label><input id="revenue" type="text" autocomplete="off" inputmode="decimal" required maxlength="40" placeholder="e.g. $120,000.00">
+</div><div><label for="expenses">Total expenses ($)</label><input id="expenses" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="e.g. $84,000.00">
+</div></div><p id="size-preview" hidden><span aria-live="polite"></span> <a href="#by-revenue">View ranges</a></p>
 <details id="cost-inputs"><summary>Explain my margin gap · optional</summary>
 <p>Enter either cost below to calculate the other from your total. You can also leave the total blank and enter both costs.</p>
 <label for="cost-sales">Annual cost of sales ($)</label><input id="cost-sales" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="e.g. 30,000">
 <label for="operating">Annual operating expenses ($)</label><input id="operating" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="e.g. 54,000">
 <label for="rent-subtotal">Of that, rent ($) · optional</label><input id="rent-subtotal" type="text" autocomplete="off" inputmode="decimal" maxlength="40" placeholder="Included in operating expenses">
 </details>
-<button type="submit">Compare my margin</button> <button type="reset" class="clear-figures">Clear my figures</button>
+<div class="calculate"><button type="submit">Compare my margin</button><button type="reset" class="clear-figures">Clear my figures</button></div>
 <output id="answer" for="revenue expenses cost-sales operating region" aria-live="polite" aria-atomic="true"></output>
 <div id="annual-impact" role="group" aria-label="Annual net results at your revenue group’s margin" hidden></div>
+<div id="scenario" hidden></div>
 <div id="size-result" hidden><a href="#by-revenue">See all four revenue ranges</a></div>
 <div id="margin-bars" role="group" aria-label="Net margins on the same scale" hidden></div>
 <section id="cost-breakdown" aria-labelledby="cost-title" hidden>
@@ -400,7 +403,22 @@ def report(p, meta, featured=False, places=None, industry_name=None):
 <p>The balance is $100 minus the benchmark’s cost of sales, operating expenses and net profit per $100. ISED rounds each estimate separately, which can leave a small difference.</p></details>
 <p><a href="#annual-figures">Check benchmark figures and grades</a> · <a href="#sources">ISED sources</a></p>
 </section></form>
-</div>
+<div class="public-figures">
+{revenue_chart(p, year, observations)}
+</div></div>
+<div id="national-comparison" hidden aria-live="polite" aria-atomic="true">
+<h3><span id="selected-name"></span> compared with Canada</h3>
+
+<table><thead><tr><th scope="col">Measure</th><th scope="col">Selected region</th><th scope="col">Canada</th></tr></thead>
+<tbody><tr><th scope="row">Mean revenue</th><td data-local="revenue"></td><td>{money(ca["mean"][0])}</td></tr>
+<tr><th scope="row">Net margin</th><td data-local="margin"></td><td>{pct(margin(ca))}</td></tr>
+<tr><th scope="row">Profitable businesses</th><td data-local="profitable"></td><td>{pct(ca["profitable"])}</td></tr></tbody></table>
+<p>Canada includes this region. The gap uses unrounded margins. <a id="region-link">Link to this regional benchmark</a></p></div>
+<nav id="report-guide" aria-label="More in this report">
+<div><h3>Compare</h3><a id="compare-industries" href="{prefix}compare/?left={p["code"]}">Compare this industry with another</a>{extra_links}{jump}</div>
+<div><h3>Costs and profit</h3><a href="#by-revenue">Profit by revenue range</a><a id="rent-link" href="{prefix}rent-and-profit/?code={p["code"]}">What if rent changes?</a><a id="past-rent" href="{prefix}rent-and-profit/?code={p["code"]}#rent-history">Compare break-even rent by year</a></div>
+<div><h3>Reference</h3><a href="#annual-figures">Annual figures and grades</a><a href="#related-industries">Related industries</a><a href="#sources">Sources and coverage</a><a class="interactive" href="#industry-find">Change industry ↑</a></div>
+</nav>
 <details id="lease" class="interactive"><summary>Would this lease break even? Compare years</summary>
 <p id="lease-loading" role="status"></p>
 {rent.historical(inline=True)}
@@ -415,6 +433,8 @@ def report(p, meta, featured=False, places=None, industry_name=None):
 <noscript><p>JavaScript enables the private calculator and region selector. The national figures and regional summary below are available to read.</p></noscript>
 
 {regional_margins(p, year)}
+<p class="return-links"><a href="#financial-profile">↑ Back to benchmark</a> <a class="interactive" href="#industry-find">Search industries</a></p>
+<div class="print-source">Source · ISED Financial Performance Data, {year}. Annual revenue of $30,000 to $5 million, in Canadian dollars. Margins divide average net profit by average revenue. E indicates an estimate to use with caution. Figures are rounded.<br><span>{BASE}records/{p["code"]}/</span></div>
 </section><script type="application/json" id="profile-data">{enc({"code":p["code"], "name":p["name"], "areas": areas, "geos": GEO, "flow": observations, "places": places["choices"] if places else {}})}</script>"""
 
 
@@ -587,6 +607,7 @@ def build(root=ROOT):
     config = read(root / "config/profiles.json")
     feature = config["featured"]
     examples = config["explore"]
+    shortcuts = config["finder_shortcuts"]
     tree = industry_tree(profiles)
     name_counts = Counter(p["name"].casefold() for p in profiles.values())
     if feature not in profiles or any(k not in profiles for k in examples):
@@ -605,8 +626,12 @@ def build(root=ROOT):
                     f'<link rel="canonical" href="{url}"><meta property="og:type" content="website"><meta property="og:title" content="{escape(title, quote=True)}">'
                     f'<meta property="og:description" content="{escape(desc, quote=True)}"><meta property="og:url" content="{url}">'
                 )
+            sheets = {"records/": ["directory"], "compare/": ["pair"],
+                      "rent-and-profit/": ["lease"], "fees.html": []}.get(path, ["scenario", "lease"])
+            styles = "".join(f'<link rel="stylesheet" href="{prefix}{sheet}.css">' for sheet in sheets)
             out = (
-                tpl.replace("{{TITLE}}", escape(title))
+                tpl.replace("{{STYLES}}", styles)
+                .replace("{{TITLE}}", escape(title))
                 .replace("{{DESCRIPTION}}", escape(desc, quote=True))
                 .replace("{{ROOT}}", prefix)
                 .replace("{{BODY}}", body)
@@ -658,16 +683,14 @@ def build(root=ROOT):
              rent.page(profiles, meta, read(root / 'config/rent-examples.json')))
         selected = profiles[feature]
         picks = highlights(profiles, meta["year"])
-        hero = comparison_header(
-            "./", '<a class="highlight-jump" href="#highlights">Explore industry highlights ↓</a>' if picks else "",
-            home=True,
-        )
+        hero = comparison_header("./", meta["year"], profiles, shortcuts, home=True)
         save(
             "",
             "Compare Canadian Small Business Financial Benchmarks by Industry",
             tool["description"],
             hero
-            + report(selected, meta, featured=True, places=places.get(feature))
+            + report(selected, meta, featured=True, places=places.get(feature),
+                     jump='<a href="#highlights">Industry highlights</a>' if picks else "")
             + '<p class="line">'
             + a(
                 "records/" + feature + "/",
@@ -760,15 +783,16 @@ def build(root=ROOT):
                 "records/" + code + "/",
                 title,
                 desc,
-                comparison_header("../../", jump)
-                + report(p, meta, places=places.get(code), industry_name=label)
+                comparison_header("../../", meta["year"], profiles, shortcuts)
+                + report(p, meta, places=places.get(code), industry_name=label, jump=jump)
                 + intro
                 + browse(p, "../../", profiles, tree)
                 + sources(meta, p, "../../"),
             )
             search = (nam + " " + code + " " + " ".join(p["aliases"])).casefold()
             links.append(
-                f'<li data-search="{escape(search, quote=True)}" data-code="{code}">'
+                f'<li data-search="{escape(search, quote=True)}" data-code="{code}" '
+                f'data-areas="{escape(enc({k: v["n"] for k, v in p["areas"].items()}), quote=True)}">'
                 + a("./" + code + "/", label)
                 + f"<small>NAICS {code} · {count:,} businesses</small></li>"
             )
@@ -778,7 +802,8 @@ def build(root=ROOT):
             '<div class="filters interactive"><label for="directory-filter">Find an industry or NAICS code</label><input type="search" id="directory-filter" placeholder="Try photography or 54192">'
             f'<p id="directory-count" role="status">{total:,} profiles</p></div><ul class="directory">'
             + "".join(links)
-            + "</ul>"
+            + f'</ul><script type="application/json" id="directory-geos">{enc(GEO)}</script>'
+            '<script type="module" src="../directory.mjs"></script>'
         )
         save(
             "records/",

@@ -38,50 +38,55 @@ def page(profiles, meta, examples):
     first = profiles[next(iter(examples))]
     ca = first['areas']['00']
     rent, profit = ca['mean'][5], ca['mean'][2]
-    lead = 'Pick an industry and move the slider to see how far profit can stretch.'
+    example = ''
     if None not in (rent,profit) and rent >= 0 and 'E' not in (ca['q'][2],ca['q'][5]):
         after = profit - rent * .3
-        lead = (f"Canadian example · {escape(first['name'])} ({ca['n']:,} businesses) "
-                f"averaged {dollars(rent)} in rent and {dollars(profit)} in net profit. "
-                f"If rent rose 30% for a full year and everything else stayed fixed, "
-                f"the average would be <strong>{dollars(after)} per business</strong>.")
+        example = (f"<p><strong>{escape(first['name'])}</strong> · The {ca['n']:,} businesses in this group "
+                   f"averaged {dollars(rent)} in rent and {dollars(profit)} in net profit. "
+                   f"If rent rose 30% for a full year and everything else stayed fixed, "
+                   f"the average net result would be <strong>{dollars(after)} per business</strong>.</p>")
     r = meta['resources']
     return f'''<div class="rent-page">
-<p class="eyebrow">Business Bench · {year} Canadian dollars per business</p>
-<h1>How much rent would wipe out a business’s profit?</h1>
-<p class="lead">{lead}</p>
+<p class="eyebrow">Rent and profit · {year} · CAD per business</p>
+<h1>How does rent affect profit?</h1>
+<p class="lead">Adjust annual rent to see how profit changes if sales and other costs stay the same.</p>
 <p id="rent-loading" class="interactive" role="status">Loading the regional calculator…</p>
 <section id="rent-lab" hidden aria-label="Rent and profit calculator">
-<p><a href="#rent-history">Compare the same sales and rent across years ↓</a></p>
+<div class="rent-shortcuts">
 <div class="rent-picks" role="group" aria-label="Try an industry">{buttons}</div>
+<a class="lease-jump" href="#rent-history">Test your own lease ↓</a>
+</div>
 <div class="rent-panel">
 <div class="rent-controls">
-<div class="rent-fields"><label for="rent-find">Filter {len(profiles):,} industries by name or NAICS code</label>
-<input id="rent-find" type="search" placeholder="Try photography or 54192" autocomplete="off">
+<div class="rent-fields"><label for="rent-find">Search {len(profiles):,} industries</label>
+<input id="rent-find" type="search" placeholder="Name or NAICS code" autocomplete="off" aria-controls="rent-industry">
 <p id="rent-matches" role="status"></p>
 <label for="rent-industry">Industry</label><select id="rent-industry"></select>
 <label for="rent-area">Region</label><select id="rent-area"></select>
 <p id="rent-scope" class="lease-scope" role="status" hidden></p></div>
 <div class="rent-adjust">
-<label for="rent-rate">Change annual rent by <strong id="rent-percent"></strong></label>
-<p id="rent-preview" aria-hidden="true"></p>
+<label for="rent-rate">Annual rent change <strong id="rent-percent"></strong></label>
 <input type="range" id="rent-rate" min="-100" max="200" step="1" value="30">
 <div class="rent-picks" role="group" aria-label="Rent changes">
 <button data-rate="-20">−20%</button><button data-rate="0">No change</button><button data-rate="10">+10%</button><button data-rate="30">+30%</button><button data-rate="100">Double</button>
-</div></div></div>
+</div>
+<p id="rent-preview" aria-hidden="true"></p>
+</div></div>
 <div class="rent-result" aria-live="polite" aria-atomic="true">
-<p id="rent-group"></p><small>{year} · Canadian dollars per business</small><p id="rent-warning"></p>
+<p id="rent-group"></p><small>{year} · CAD per business</small>
+<p id="rent-warning"></p>
 <div id="rent-output">
-<p id="rent-cost"></p>
 <h2 id="rent-head"></h2>
+<p id="rent-cost"></p>
 <div id="rent-chart"></div>
-<p class="rent-axis">Annual net result · Both bars share a zero line. Losses extend left.</p>
+<p class="rent-axis">Annual net result · Losses extend left of zero.</p>
 <p id="rent-limit"></p></div>
 <a id="rent-profile">See all financial figures</a> · <a id="rent-share">Link to this example</a>
 </div></div></section>
 {historical()}
 <section class="rent-table"><h2>What if rent rose 30% across Canada?</h2>
 <p>This table always uses the national {year} averages and a 30% increase. Open an industry for the full report.</p>
+{example}
 <table><caption>Annual dollars per business, rounded</caption><thead><tr><th>Industry</th><th>Rent</th><th>Net profit</th><th>After rise</th></tr></thead><tbody>{links}</tbody></table></section>
 <section><h2>What counts as rent here?</h2>
 <p>We use the rent expense in the federal financial data. This is the published industry average. It cannot tell you the price of leasing a storefront or how much tenants alone pay. A business can have several locations.</p>
@@ -101,7 +106,10 @@ def historical(inline=False):
     return f"""<section id="rent-history" hidden aria-labelledby="history-heading">
 <p class="eyebrow" id="history-industry"></p>
 <h2 id="history-heading">{'Test the same lease across years' if inline else 'Would the same rent have worked in other years?'}</h2>
-<p>Try the example or enter your own figures in CAD. We use costs from businesses with similar sales each year. Your figures stay here. {jump}</p>
+<p>Try the example or enter your own figures in CAD. Each year uses businesses with similar sales. {jump}</p>
+<div class="lease-workspace">
+<div class="lease-inputs">
+<p class="lease-privacy">Your figures stay in this tab and out of shared links.</p>
 {copy}
 <p id="history-scope" class="lease-scope" role="status" hidden></p>
 <p id="history-return"></p>
@@ -110,12 +118,16 @@ def historical(inline=False):
 <label>Annual sales ($)<input inputmode="decimal" autocomplete="off" id="history-sales" value="750000" maxlength="16"></label>
 <label>Rent ($)<input inputmode="decimal" autocomplete="off" id="history-rent" value="85000" maxlength="16"></label>
 <label>Rent period<select id="history-period"><option value="year">Annual</option><option value="month">Monthly</option></select></label>
-<label>Annual profit goal ($)<input inputmode="decimal" autocomplete="off" id="history-goal" value="0" maxlength="16"></label>
+<label>Annual profit goal ($)<input inputmode="decimal" autocomplete="off" id="history-goal" value="0" maxlength="16" aria-describedby="lease-goal-hint"></label>
 </div>
+<small id="lease-goal-hint">Set the profit goal to $0 to test break-even.</small>
 <label class="lease-slider">Adjust <span id="history-unit">annual</span> rent · <span id="history-value"></span><input type="range" id="history-slider" min="0" max="200000" step="1" value="85000"></label>
 <div class="history-actions"><button id="history-reset" type="button">Reset example</button><a id="history-share">Link to this industry and region</a></div>
+</div>
+<div class="lease-outcome">
 <p id="history-result" role="status"></p>
 <div id="history-chart"></div>
+</div></div>
 <p>Each estimate uses that year’s dollars and revenue range. Business mix, industry definitions and methods can change. Suggested rents round down to whole dollars so they stay within the modelled limit.</p>
 <details id="history-breakdown"{"" if inline else " open"}><summary>Revenue ranges, costs and sources by year</summary>
 <div id="history-cards"></div></details>

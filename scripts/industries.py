@@ -31,20 +31,24 @@ def page(profiles, meta, examples):
     fallback = ''.join(f'<tr><th scope="row">{label}</th>'+''.join(
         '<td>'+dollars(p['areas']['00'],i)+'</td>' for p in pair)+'</tr>'
         for label,i in [('Revenue',0),('Expenses',1),('Net profit',2),('Rent',5)])
-    controls = ''.join(f'''<div class="choice"><label for="{key}-search">{title}</label>
-<input id="{key}-search" type="search" autocomplete="off" placeholder="Type a name or NAICS code" aria-controls="{key}-matches">
-<p id="{key}-count" role="status"></p><ul id="{key}-matches" class="pick-list"></ul>
-<strong id="{key}-name"></strong></div>''' for key,title in [('left','First industry'),('right','Second industry')])
-    return f'''<div class="duo" data-first="{first}" data-second="{second}">
+    controls = ''.join(f'''<div class="choice">
+<label for="{key}-search"><span class="pair-key">{"A" if key == "left" else "B"}</span>{title}</label>
+<strong id="{key}-name"></strong>
+<input id="{key}-search" type="search" autocomplete="off" placeholder="Search by name or NAICS" aria-controls="{key}-matches" aria-describedby="{key}-name {key}-count">
+<p id="{key}-count" role="status"></p><ul id="{key}-matches" class="pick-list"></ul></div>''' for key,title in [('left','First industry'),('right','Second industry')])
+    return f'''<div class="duo" data-first="{first}" data-second="{second}" data-year="{meta['year']}">
 <p class="eyebrow">Business Bench · {meta['year']} · Canadian dollars</p>
 <h1>What’s left from $100 in sales?</h1>
-<p class="lead">Pick two industries to compare their margins, then see how many businesses actually earned a profit.</p>
+<p class="lead">Compare two industries in the same region. See how much they kept and what share of businesses made a profit.</p>
 <nav class="pair-examples interactive" aria-label="Compare another pair in this region">{''.join(links)}</nav>
 <p id="duo-loading" class="interactive" role="status">Loading {len(profiles):,} industry profiles…</p>
 <div id="duo-controls" hidden>
 <div class="choices">{controls}</div>
 <div class="duo-actions"><label>Region for both<select id="both-region"></select></label>
-<a id="duo-link">Link to this comparison</a></div></div>
+<button id="duo-swap" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18l-4-4M21 17H3l4 4"/></svg>Swap industries</button>
+<button id="duo-copy" type="button">Copy link</button>
+<a id="duo-link">Link to this comparison</a></div>
+<p id="duo-status" role="status"></p></div>
 <section id="duo-result" aria-live="polite" aria-atomic="true">
 <h2>National example · annual means</h2><table><thead><tr><th>CAD</th>{headings}</tr></thead><tbody>{fallback}</tbody></table>
 <noscript>Enable JavaScript to change industries or region. Both links above open the full national profiles.</noscript></section>

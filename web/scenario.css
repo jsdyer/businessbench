@@ -1,0 +1,83 @@
+#scenario {
+  margin-block: 1rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+#scenario details {
+  margin: 0;
+  padding: 0 .92rem;
+  border: 1px solid #a3c8b4;
+  border-radius: .9rem;
+  background: var(--mint);
+  color: var(--ink);
+}
+#scenario summary {
+  padding: .88rem 0;
+  color: var(--deep);
+  font: 700 1rem/1.4 "DM Sans", sans-serif;
+}
+#scenario summary::marker { color: var(--green) }
+#scenario summary:hover { text-decoration: underline; text-underline-offset: .22rem }
+#scenario #scenario-help,
+#scenario small { display: block; margin: 0; font-size: .88rem; color: var(--muted); line-height: 1.45 }
+#scenario .trial-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: .32rem;
+  margin-top: .86rem;
+}
+#scenario .trial-field label { grid-column: 1/-1; margin: 0; font-size: .94rem }
+#scenario .trial-field input,
+#scenario .trial-field button {
+  display: block;
+  min-height: 2.7rem;
+  padding: .5rem;
+  min-width: 0;
+  margin: 0;
+  border-radius: .54rem;
+  width: auto;
+  border: 1px solid #84ab9c;
+  font-family: inherit;
+  line-height: 1.35;
+  color: var(--deep);
+  background: white;
+}
+#scenario .trial-field input { width: 100%; font-size: 1rem; color: var(--ink) }
+#scenario .trial-field input[aria-invalid=true] { border-color: #a33b24; box-shadow: inset 0 0 0 1px #a33b24 }
+#scenario .trial-field button { min-width: 3.1rem; font-size: .9rem; font-weight: 700 }
+#scenario .trial-field button:hover:enabled { background: var(--green); color: white }
+#scenario .trial-field button:disabled { opacity: .58; cursor: default }
+#scenario #scenario-result {
+  margin: 1rem 0 .52rem;
+  border-radius: .65rem;
+  background: white;
+  padding: .7rem .85rem;
+  font-size: .91rem;
+  line-height: 1.4;
+}
+#scenario-result > div { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: .16rem .5rem; padding: .22rem 0 }
+#scenario-result strong { margin-left: auto }
+#scenario-result .trial-impact { color: var(--deep) }
+#scenario-result .trial-impact strong { font-size: 1rem }
+#scenario-result .trial-impact:nth-child(3) { border-top: 1px solid var(--line); margin-top: .4rem; padding-top: .56rem }
+#scenario #scenario-reset {
+  background: transparent;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  border: none;
+  padding: .48rem 0;
+  margin: .32rem 0 .4rem;
+  width: auto;
+  min-height: 2.6rem;
+  font-size: .92rem;
+}
+@container (max-width: 17.5rem) {
+  #scenario .trial-field { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #scenario .trial-field input { grid-column: 1/-1 }
+}
+@media print {
+  #scenario details:not([open]), #scenario #scenario-reset, #scenario .trial-field button, #scenario #scenario-help { display: none }
+  #scenario .trial-field { display: block }
+}

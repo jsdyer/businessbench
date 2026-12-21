@@ -5,6 +5,11 @@
     "Auto repair vs car dealers": ["81111", "44111"],
     "Veterinary vs computer services": ["54194", "5415"]
   },
+  "finder_shortcuts": {
+    "7225": "Restaurants",
+    "81111": "Auto repair",
+    "5415": "IT services"
+  },
   "featured": "54192",
   "explore": [
     "7225",

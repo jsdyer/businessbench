@@ -9,6 +9,7 @@ import tempfile
 import threading
 
 from playwright.sync_api import expect, sync_playwright
+from pair_check import check_pair
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -119,6 +120,25 @@ def main():
                 expect(page.locator("#size-preview")).to_be_hidden()
                 expect(page.locator("#size-result")).to_be_visible()
                 expect(page.locator("#cost-breakdown")).to_be_hidden()
+                page.click("#scenario summary")
+                for _ in range(2):
+                    page.get_by_role("button", name="Subtract 5% of original sales").click()
+                expect(page.locator("#scenario-result")).to_contain_text("22.2%")
+                expect(page.locator("#scenario-result")).to_contain_text("$24,000")
+                expect(page.locator("#answer")).to_contain_text("Your margin is 30.0%.")
+                page.select_option("#region", "59")
+                expect(page.locator("#scenario-sales")).to_have_value("108,000")
+                page.fill("#scenario-sales", "108321")
+                page.emulate_media(media="print")
+                expect(page.locator("#compare")).to_be_hidden()
+                expect(page.locator(".print-source")).to_contain_text("?area=59")
+                expect(page.locator(".print-source")).to_be_visible()
+                expect(page.locator("#annual-figures")).to_be_visible()
+                page.emulate_media(media="screen")
+                page.select_option("#region", "35")
+                assert "108321" not in page.url and not any("108321" in req for req in private_requests)
+                page.click("#scenario-reset")
+                expect(page.locator("#scenario-sales")).to_have_value("120,000")
                 page.locator("#cost-inputs summary").click()
                 page.fill("#cost-sales","30000")
                 page.fill("#rent-subtotal","12345.67")
@@ -134,6 +154,7 @@ def main():
                 assert page.locator("#compare input[name]").count()==0
                 page.fill("#operating","54000")
                 expect(page.locator("#cost-breakdown")).to_be_hidden()
+                expect(page.locator("#scenario")).to_be_hidden()
                 expect(page.locator("#answer")).to_contain_text("must equal")
                 page.fill("#expenses","")
                 expect(page.locator("#answer")).to_contain_text("Your margin is 25.0%.")
@@ -205,6 +226,13 @@ def main():
                 page.goto(url + "records/#q=7225")
                 expect(page.locator("#directory-filter")).to_have_value("7225")
                 expect(page.locator("[data-search]:visible a").first).to_have_attribute("href", "./7225/")
+                page.select_option("#directory-sector", "72")
+                page.select_option("#directory-region", "59")
+                page.reload()
+                expect(page.locator("#directory-count")).to_contain_text("British Columbia")
+                expect(page.locator("[data-search]:visible a").first).to_have_attribute("href", "./7225/?area=59")
+                page.select_option("#directory-sector", "")
+                page.select_option("#directory-region", "00")
                 page.locator("#directory-filter").fill("restuants")
                 expect(page.locator('[data-code="722511"]')).to_be_visible()
                 expect(page.locator('[data-code="722512"]')).to_be_visible()
@@ -451,6 +479,8 @@ def main():
                     page.go_back()
                     expect(page.locator("#both-region")).to_have_value("62")
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                if json.loads((ROOT/"data/current.json").read_text())["year"] == 2024:
+                    check_pair(page, url)
                 for width in (320, 1280):
                     page.set_viewport_size({"width":width,"height":900})
                     page.goto(url+"?area=59")

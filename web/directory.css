@@ -1,0 +1,145 @@
+#main .directory-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: end;
+  gap: 1rem;
+  max-width: none;
+  margin: 1.6rem 0 1rem;
+  border-radius: 14px;
+  padding: 1.4rem;
+  background: var(--deep);
+  color: white;
+}
+#main .directory-controls label {
+  font-size: .95rem;
+  font-weight: 650;
+  color: white;
+  margin: 0 0 .45rem;
+}
+#main .directory-controls :is(select, input) {
+  width: 100%;
+  height: 3.1rem;
+  font-size: 1rem;
+  padding: 0 .8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: white;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+#main .directory-controls :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px }
+.directory-tools {
+  display: flex;
+  gap: .6rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0 0 1rem;
+  min-height: 2.8rem;
+}
+#directory-count {
+  margin: 0 auto 0 0;
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.directory-tools :is(select, button) {
+  width: auto;
+  min-height: 44px;
+  padding: .5rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--white);
+  color: var(--green);
+  font-weight: 650;
+  cursor: pointer;
+}
+.directory-tools :is(select, button):hover { background-color: var(--mint) }
+.directory-empty {
+  background: var(--mint);
+  padding: 1rem 1.3rem;
+  border-radius: 14px;
+}
+.directory-empty p { margin: 0 }
+.directory-empty button { margin-top: .8rem }
+#main ul.directory {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .7rem;
+  margin: 0;
+  padding: 0;
+}
+#main .directory li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: space-between;
+  gap: .8rem;
+  padding: 1.05rem 1.2rem;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+#main .directory li[hidden], .directory-tools [hidden], .directory-back[hidden] { display: none }
+#main .directory li:is(:hover, :focus-within) { border-color: var(--green) }
+#main .directory a {
+  display: block;
+  padding-right: 1.9rem;
+  font-size: 1.06rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+  color: var(--green);
+}
+#main .directory a::after {
+  content: "→" / "";
+  position: absolute;
+  inset: 0;
+  text-align: right;
+  padding: .85rem 1.15rem;
+  font-size: 1.3rem;
+  color: var(--green);
+}
+#main .directory a:hover { text-decoration: underline; text-underline-offset: .18em }
+#main .directory small {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  color: var(--muted);
+  font-size: .86rem;
+  font-variant-numeric: tabular-nums;
+}
+#main .directory small span {
+  color: var(--deep);
+  background: var(--mint);
+  padding: .14rem .44rem;
+  font-size: .8rem;
+  font-weight: 700;
+  border-radius: 5px;
+}
+.directory-back {
+  position: fixed;
+  right: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 2;
+  background-color: var(--deep);
+  color: white;
+  border: 1px solid var(--mint);
+  border-radius: 30px;
+  box-shadow: 0 3px 15px #053e3520;
+}
+@media (max-width: 52rem) {
+  #main .directory-controls { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .directory-query { grid-column: 1 / -1 }
+}
+@media (max-width: 43rem) {
+  #main ul.directory { grid-template-columns: minmax(0, 1fr) }
+  #main .directory-controls { padding: 1rem; gap: .75rem }
+  #main .directory li { padding: 1rem }
+}
+@media (max-width: 32rem) {
+  .directory-tools:has(button:not([hidden])) #directory-count { width: 100% }
+  #main .directory-controls { grid-template-columns: minmax(0, 1fr) }
+  #main .directory-controls label { margin-bottom: .2rem }
+}
