@@ -1,3 +1,4 @@
+from collections import Counter
 import csv
 import gzip
 from html import escape
@@ -13,7 +14,7 @@ from xml.etree import ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from chart import chart_data, location_chart, revenue_chart
-from build import location_links, BASE, build, margin, money, read_data, regional_margins
+from build import industry_tree, location_links, BASE, build, margin, money, read_data, regional_margins
 from collectors.ised import joined_rows, check_previous, dataset, discover, number, urls_for, revenue_edges
 
 
@@ -58,6 +59,8 @@ class PublishedBenchmarks(unittest.TestCase):
         )
         self.assertEqual(len(urls), len(set(urls)))
         directory = (self.site / "records/index.html").read_text()
+        names = Counter(row["name"].casefold() for row in self.rows.values())
+        descriptions = set()
         for code, row in self.rows.items():
             route = "records/" + code + "/"
             self.assertIn('href="./' + code + '/"', directory)
@@ -66,11 +69,32 @@ class PublishedBenchmarks(unittest.TestCase):
             self.assertIn(money(row["areas"]["00"]["mean"][0]), page)
             self.assertEqual(page.count('id="industry-find"'), 1)
             self.assertLess(page.index('id="industry-find"'), page.index('id="financial-profile"'))
-            self.assertIn(f'<h1 class="industry-name">{escape(row["name"])}</h1>', page)
+            label = row["name"]
+            if names[label.casefold()] > 1:
+                label += f" (NAICS {code})"
+            self.assertIn(f'<h1 class="industry-name">{escape(label)}</h1>', page)
+            self.assertIn(f'href="./{code}/">{escape(label)}</a>', directory)
+            desc = page.split('name="description" content="')[1].split('"')[0]
+            self.assertNotIn(desc, descriptions)
+            descriptions.add(desc)
             self.assertEqual(page.count('<h1'), 1)
             self.assertIn('href="../../records/"', page)
             for alias in row["aliases"]:
                 self.assertNotIn(alias, self.rows)
+
+    def test_profile_links_use_published_hierarchy_and_sector_ranges(self):
+        parents, children = industry_tree(self.rows)
+        self.assertEqual(parents["311"], "31-33")
+        self.assertEqual(parents["722511"], "7225")
+        for code in self.rows:
+            page = (self.site / "records" / code / "index.html").read_text()
+            block = page.split('id="related-industries"')[1].split("</section>")[0]
+            targets = set(re.findall(r'href="../../records/([0-9-]+)/"', block))
+            self.assertNotIn(code, targets)
+            self.assertTrue(targets <= self.rows.keys())
+            self.assertTrue(set(children.get(code, [])) <= targets)
+            if parents[code]:
+                self.assertIn(parents[code], targets)
 
     def test_two_industries_use_the_published_profiles(self):
         data = json.loads((self.site / 'data/compare.json').read_text())

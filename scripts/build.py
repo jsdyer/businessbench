@@ -3,6 +3,7 @@
 
 import rent
 import industries
+from collections import Counter, defaultdict
 import csv
 import gzip
 from html import escape
@@ -329,7 +330,7 @@ def location_panel(places):
 <small>Start with these two places or choose your own.</small></div></aside>"""
 
 
-def report(p, meta, featured=False, places=None):
+def report(p, meta, featured=False, places=None, industry_name=None):
     year = meta["year"]
     areas = p["areas"]
     ca = areas["00"]
@@ -354,7 +355,7 @@ def report(p, meta, featured=False, places=None):
         for i, label in enumerate(LABELS)
     )
     return f"""<section class="report" id="financial-profile"><div class="report-top"><div><p class="eyebrow">{heading} · {year} · NAICS {p["code"]}</p>
-<{tag} class="industry-name">{escape(p["name"])}</{tag}><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
+<{tag} class="industry-name">{escape(industry_name or p["name"])}</{tag}><p id="cohort">{ca["n"]:,} businesses · Canada</p></div><div class="interactive"><label for="region">Benchmark region</label><select id="region">{options}</select></div></div>
 <p hidden id="area-fallback" role="status"></p>
 <div class="kpis"><div class="kpi"><span>Average revenue</span><strong data-money="0">{money(ca["mean"][0])}</strong></div><div class="kpi"><span>Average expenses</span><strong data-money="1">{money(ca["mean"][1])}</strong></div><div class="kpi"><span>Net profit margin</span><strong id="headline-margin">{pct(margin(ca))}</strong><small id="margin-warning"{'' if margin(ca) is not None and 'E' in (ca['q'][0], ca['q'][2]) else ' hidden'}>Use with caution · grade E</small></div><div class="kpi"><span>Businesses profitable</span><strong id="profit-share">{pct(ca["profitable"])}</strong></div></div>
 <div id="national-comparison" hidden aria-live="polite" aria-atomic="true">
@@ -365,7 +366,7 @@ def report(p, meta, featured=False, places=None):
 <tr><th scope="row">Net margin</th><td data-local="margin"></td><td>{pct(margin(ca))}</td></tr>
 <tr><th scope="row">Profitable businesses</th><td data-local="profitable"></td><td>{pct(ca["profitable"])}</td></tr></tbody></table>
 <p>Canada includes this region. The gap uses unrounded margins. <a id="region-link">Link to this regional benchmark</a></p></div>
-<div class="report-links"><a class="interactive action" href="#compare">Compare my margin</a><a class="interactive" href="#lease">Test a lease by year</a><a href="#revenue-chart">Follow $100 in sales</a><a class="interactive" href="#industry-find">Change industry</a><a href="#by-revenue">Profit by revenue range</a><a id="compare-industries" href="{"./" if featured else "../../"}compare/?left={p["code"]}">Compare this industry with another</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a><a id="past-rent" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}#rent-history">Compare break-even rent by year</a>{extra_links}<a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
+<div class="report-links"><a class="interactive action" href="#compare">Compare my margin</a><a class="interactive" href="#lease">Test a lease by year</a><a href="#revenue-chart">Follow $100 in sales</a><a class="interactive" href="#industry-find">Change industry</a><a href="#by-revenue">Profit by revenue range</a><a id="compare-industries" href="{"./" if featured else "../../"}compare/?left={p["code"]}">Compare this industry with another</a><a id="rent-link" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}">What if rent changes?</a><a id="past-rent" href="{"./" if featured else "../../"}rent-and-profit/?code={p["code"]}#rent-history">Compare break-even rent by year</a>{extra_links}<a href="#related-industries">Related industries</a><a href="#annual-figures">Annual figures and grades</a><a href="#sources">Sources</a></div>
 <div class="columns">
 {revenue_chart(p, year, observations)}
 <form class="compare interactive" id="compare" tabindex="-1"><p class="eyebrow">Private calculator · {year} · <span id="calc-place">Canada</span></p><h3>Compare your margin</h3>
@@ -417,24 +418,48 @@ def report(p, meta, featured=False, places=None):
 </section><script type="application/json" id="profile-data">{enc({"code":p["code"], "name":p["name"], "areas": areas, "geos": GEO, "flow": observations, "places": places["choices"] if places else {}})}</script>"""
 
 
-def browse(p, prefix, profiles, examples):
-    code = p["code"]
-    related = list(examples)
-    parent = next(
-        (code[:n] for n in range(len(code) - 1, 1, -1) if code[:n] in profiles), None
-    )
-    if parent:
-        neighbours = sorted(
-            k
-            for k in profiles
-            if k != code and k.startswith(parent) and len(k) == len(code)
+def industry_tree(profiles):
+    """Use the closest published NAICS prefix, including multi-sector ranges."""
+    ranges = {}
+    for key in profiles:
+        if "-" in key:
+            low, high = map(int, key.split("-"))
+            ranges.update({str(n): key for n in range(low, high + 1)})
+    parents, children = {}, defaultdict(list)
+    for code in sorted(profiles):
+        parent = next(
+            (code[:n] for n in range(len(code) - 1, 1, -1) if code[:n] in profiles),
+            ranges.get(code[:2]) if code.isdigit() else None,
         )
-        related = [parent, *neighbours[:2], *related]
-    links = [
-        a(prefix + "records/" + k + "/", "Restaurant counts and financial benchmarks in Canada" if k == "7225" else profiles[k]["name"])
-        for k in dict.fromkeys(related)
-        if k in profiles and k != code
-    ]
+        parents[code] = parent
+        children[parent].append(code)
+    return parents, children
+
+
+def browse(p, prefix, profiles, tree, examples=()):
+    code = p["code"]
+    parents, children = tree
+    parent = parents[code]
+    sections = []
+
+    def group(heading, codes):
+        links = [
+            a(prefix + "records/" + k + "/", f'{profiles[k]["name"]} · NAICS {k}')
+            for k in codes if k != code
+        ]
+        if links:
+            sections.append(f'<h3>{heading}</h3><p class="tabs">{" ".join(links)}</p>')
+
+    if parent:
+        group("Broader benchmark", [parent])
+    group("More specific industries", children.get(code, ()))
+    if parent:
+        peers = children[parent]
+        index = peers.index(code)
+        group("Other profiles in this group", peers[max(0, index - 1):index + 2])
+    else:
+        group("Other sectors", children[None])
+    group("Example industries", examples)
     more = ""
     if code == "7225":
         more = (
@@ -451,9 +476,8 @@ def browse(p, prefix, profiles, examples):
             + "</p>"
         )
     return (
-        '<section class="topic-links"><h2>Keep exploring</h2><p class="tabs">'
-        + " ".join(links)
-        + "</p>"
+        '<section id="related-industries" class="topic-links"><h2>Explore the NAICS hierarchy</h2>'
+        + "".join(sections)
         + more
         + "<p>"
         + a(
@@ -493,7 +517,7 @@ def financial_intro(profile, meta, headline):
         result = f"Mean revenue was {money(revenue)}. Check profit quality grades."
     regional = len(profile["areas"]) > 1
     coverage = "Compare margins by region." if regional else "Canada only."
-    desc = (f"{year} Canadian benchmark for {ca['n']:,} businesses with {scope} in revenue. "
+    desc = (f"NAICS {code} in Canada, {year}. {ca['n']:,} businesses with {scope} in revenue. "
             f"{result} {coverage}")
     comparison = a("#financial-profile", "View the benchmark")
     actions = " · ".join((comparison,
@@ -563,6 +587,8 @@ def build(root=ROOT):
     config = read(root / "config/profiles.json")
     feature = config["featured"]
     examples = config["explore"]
+    tree = industry_tree(profiles)
+    name_counts = Counter(p["name"].casefold() for p in profiles.values())
     if feature not in profiles or any(k not in profiles for k in examples):
         raise ValueError("Select current NAICS profile codes in config/profiles.json")
     dest = root / "dist"
@@ -649,7 +675,7 @@ def build(root=ROOT):
             )
             + "</p>"
             + picks
-            + browse(selected, "./", profiles, examples)
+            + browse(selected, "./", profiles, tree, examples)
             + sources(meta, selected, "./"),
         )
         items = sorted(
@@ -722,6 +748,7 @@ def build(root=ROOT):
         for p in items:
             code = p["code"]
             nam = p["name"]
+            label = f"{nam} (NAICS {code})" if name_counts[nam.casefold()] > 1 else nam
             count = p["areas"]["00"]["n"]
             if code == "7225":
                 title, desc, intro = restaurant_intro(p, restaurant_counts, profiles)
@@ -734,15 +761,15 @@ def build(root=ROOT):
                 title,
                 desc,
                 comparison_header("../../", jump)
-                + report(p, meta, places=places.get(code))
+                + report(p, meta, places=places.get(code), industry_name=label)
                 + intro
-                + browse(p, "../../", profiles, examples)
+                + browse(p, "../../", profiles, tree)
                 + sources(meta, p, "../../"),
             )
             search = (nam + " " + code + " " + " ".join(p["aliases"])).casefold()
             links.append(
                 f'<li data-search="{escape(search, quote=True)}" data-code="{code}">'
-                + a("./" + code + "/", nam)
+                + a("./" + code + "/", label)
                 + f"<small>NAICS {code} · {count:,} businesses</small></li>"
             )
         total = len(items)

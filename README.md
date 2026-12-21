@@ -33,6 +33,8 @@ Open **Compare regional margins** on an industry record to see every published r
 
 Each financial profile also shows cost of sales, operating expenses and net profit per $100 of mean revenue. A region change pins the corresponding national values beside the selected region. Negative amounts extend left of zero. A missing input stays unavailable. A grade E on either the amount or its revenue denominator is flagged. Because the source rounds each mean independently, the displayed amounts may differ slightly from $100 in total.
 
+Choose **Related industries** to browse broader and more specific NAICS profiles and adjacent codes in the same published group. The links use the nearest available parent, including combined sectors such as manufacturing (31–33). Profiles sharing an industry name include their NAICS codes in the heading. The cohorts overlap, so their counts cannot be added.
+
 The project publishes one self-canonical, readable HTML page per industry, along with an HTML directory, child sitemap and a full CSV. National figures, the regional summary, source references and links to related profiles work with JavaScript disabled. CSV blanks represent unavailable or withheld values. If mean sales fall more than $1,000 beyond either published limit, both sales and profit for that quartile stay blank in the CSV and the profile. The source snapshot keeps the values for review. Quality columns apply to the immediately preceding amount.
 
 ## Profit by revenue range
