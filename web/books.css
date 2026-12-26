@@ -1,0 +1,56 @@
+.hero a.books-jump {font-weight:700;color:var(--gold)}
+#books {
+  --profit:#08634e;
+  --loss:#a44328;
+  margin:1.35rem 0;
+  padding:var(--gap);
+  background:linear-gradient(110deg,#fff8e8,#fffdf7);
+  border:1px solid #c9bda0;
+  border-top:7px solid var(--deep);
+  border-radius:12px;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+#books h2 {font-size:clamp(1.55rem,3.2vw,2.3rem);line-height:1.08;max-width:40ch;margin:.3rem 0 .95rem}
+#books p {margin:.45rem 0}
+#books [hidden] {display:none!important}
+.book-quick,.book-next {display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+#books button {background:white;color:var(--deep);border:1px solid #90a796;padding:.52rem .77rem;font-size:.92rem;font-weight:700}
+#books button:is([aria-pressed=true],:hover),#books #guess button {background:var(--profit);color:white}
+#books #book-random {background:#ffcd75;border-color:#dda242;color:#392b10}
+#books #guess {border-top:1px dashed #b2a885;padding-top:1rem}
+.book-input {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:.75rem;margin:1rem 0}
+#books select {min-width:0;width:100%;max-width:100%;padding:.5rem;color:var(--ink);background:white;font-size:1rem}
+.book-input label {display:grid;gap:.28rem;font-weight:700;font-size:.87rem;min-width:0}
+#book-stats,#book-result {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center;gap:1.1rem}
+#book-stats {margin-bottom:1rem}
+.book-share b,.book-answer strong,.book-bars strong {font:400 clamp(1.55rem,3.6vw,2.12rem)/1.3 var(--display);display:block}
+.book-share b {font-size:clamp(2.6rem,5vw,3.4rem);line-height:1.05;color:var(--profit)}
+.book-share span {font-weight:700}
+.book-strip,.book-track {height:13px;margin:.55rem 0;background:#e6dcca;border-radius:3px;overflow:hidden}
+.book-strip {background:#efb49a}
+.book-strip div,.book-track div {height:100%;background:var(--profit)}
+.book-bars {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.book-bars>div {padding:.85rem .75rem;background:white;border:1px solid #d4ccb4;border-radius:.5rem}
+.book-bars span,.book-answer span {font-weight:700;font-size:.86rem}
+.book-bars .loss strong {color:var(--loss)}
+.book-bars .loss .book-track div {background:var(--loss)}
+#book-result:not(:empty) {color:white;background:var(--deep);padding:1rem;border-radius:.5rem;font-size:.96rem}
+#book-result small {color:#deeddd}
+.book-answer strong {color:#ffcb71;font-size:1.66rem}
+.book-next {margin-top:.8rem;font-size:.91rem;font-weight:700;gap:.4rem 1rem}
+#book-hide {margin-left:auto}
+.book-note,#books details {color:#43594e;font-size:.87rem}
+#books summary {cursor:pointer;padding:.45rem 0;font-weight:700}
+@media(max-width:730px) {
+  .book-input,#book-stats,#book-result {grid-template-columns:minmax(0,1fr);gap:.65rem}
+  .book-quick {gap:.35rem}
+  #books button {padding:.4rem .52rem;font-size:.87rem}
+  #book-hide {margin-left:0}
+  .book-share b {display:inline;margin-right:.5rem}
+  .book-bars {gap:.42rem}
+  .book-bars>div {padding:.5rem}
+  .book-bars span {font-size:.78rem}
+  .book-bars strong {font-size:clamp(1.1rem,5vw,1.45rem)}
+}
+@media print {#books,.books-jump {display:none}}

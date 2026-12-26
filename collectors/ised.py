@@ -200,6 +200,21 @@ def joined_rows(rows, source, seen, expected=None):
         raise ValueError(f"{source}: {len(expected - seen)} missing keys, including {code}, area {geo}")
 
 
+def group_means(row):
+    """Independently published subgroup means. Never solve for suppressed cells."""
+    result = []
+    for index, sign in ((16, 1), (34, -1)):
+        value = number(row[index], 1000)
+        grade = row[index + 1]
+        if value is None:
+            result.append(None)
+        elif value * sign < 0 or grade not in {"A", "B", "C", "D", "E"}:
+            raise ValueError("Unexpected subgroup net amount or quality indicator")
+        else:
+            result.append([value, grade])
+    return result
+
+
 def collect(files, year):
     names = {}
     for row in dataset(files["names"], [(0, "naics code"), (1, "description english"), (3, "year")], year):
@@ -259,13 +274,18 @@ def collect(files, year):
                 value = number(row[i], 1000)
                 target["mean"].append(value)
                 target["q"].append(row[i + 1] if value is not None else "")
-    for code, geo, row in table("profits", "canada provinces", [(3, "% of profitable"), (40, "year")]):
+    outcome_fields = [
+        (3, "% of profitable"), (16, "profitable net profit"), (17, "quality indicator"),
+        (34, "non-profitable net loss"), (35, "quality indicator"), (40, "year"),
+    ]
+    for code, geo, row in table("profits", "canada provinces", outcome_fields):
         target = industries.get(code, {}).get("areas", {}).get(geo)
         if target is not None:
             share = number(row[3])
             if share is not None and not 0 <= share <= 100:
                 raise ValueError("Unexpected profitable business share")
             target["profitable"] = share
+            target["group_means"] = group_means(row)
     profiles = []
     duplicates = {}
     for code, item in sorted(industries.items(), key=lambda t: (len(t[0]), t[0])):

@@ -53,7 +53,7 @@ def main():
                 page.goto(url)
                 expect(page.locator(".report-links + cc-notice")).to_have_count(1)
                 expect(page.get_by_role("heading", level=1)).to_have_text(
-                    "How does your business compare?"
+                    "How much do businesses keep?"
                 )
                 expect(page.locator("#cohort")).to_contain_text("businesses · Canada")
                 page.screenshot(path=str(screenshots / "desktop.png"))
@@ -539,6 +539,32 @@ def main():
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 static.goto(url+"compare/")
                 expect(static.locator("#duo-result")).to_contain_text("National example")
+                for width in (1280, 340):
+                    page.set_viewport_size({"width":width,"height":860})
+                    page.goto(url+"?books=51223.00.guess#books")
+                    page.wait_for_selector("#guess")
+                    assert page.locator("#book-result").inner_text()==""
+                    page.click('#guess [data-sign="-1"]')
+                    if page.get_attribute("#books","data-year")=="2024":
+                        expect(page.locator('#book-result')).to_contain_text("$8,400 loss")
+                        expect(page.locator('#book-stats')).to_contain_text("−$490,600")
+                    page.reload()
+                    page.wait_for_selector("#book-hide")
+                    page.click('#book-hide')
+                    page.click('#books [data-example="54192"]')
+                    page.select_option('#book-region','59')
+                    assert 'area=59' in page.get_attribute('#book-profile','href')
+                    page.click('#guess [data-sign=""]')
+                    page.click('#books summary:visible')
+                    assert "area 59" in page.inner_text('#book-keys')
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    if page.is_visible('#book-random'):
+                        page.click('#book-random')
+                        expect(page.locator('#guess')).to_be_visible()
+                    page.click('#book-profile')
+                    page.wait_for_selector('#outcome-jump')
+                    page.click('#outcome-jump')
+                    page.wait_for_selector('#book-tools')
                 assert not errors, errors
                 browser.close()
         finally:

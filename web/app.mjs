@@ -435,6 +435,7 @@ if (dataNode) {
   function update() {
     showLease();
     $("#calc-place").textContent = geos[region.value];
+    if ($("#outcome-jump")) $("#outcome-jump").href = "../../?books="+code+"."+region.value+".guess#books";
     const choice = places[region.value];
     if ($("#local-counts")) {
       $("#local-counts").hidden = $("#places-jump").hidden = !choice;
@@ -590,4 +591,11 @@ if (dataNode) {
     restoreRegion();
   });
   update();
+}
+
+if (document.querySelector('#books')) {
+  import('./books.mjs').then(m => m.mount()).catch(() => {
+    document.querySelector('#book-fallback').hidden = false;
+    document.querySelector('#book-tools').hidden = true;
+  });
 }

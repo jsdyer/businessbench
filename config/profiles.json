@@ -1,4 +1,10 @@
 {
+  "books": {
+    "51223": "Music publishers",
+    "3221": "Paper mills",
+    "54192": "Photography",
+    "722511": "Restaurants"
+  },
   "comparisons": {
     "Full vs limited service restaurants": ["722511", "722512"],
     "Photos vs advertising": ["54192", "54181"],

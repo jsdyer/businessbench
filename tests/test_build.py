@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from chart import chart_data, location_chart, revenue_chart
 from build import industry_tree, location_links, BASE, build, margin, money, read_data, regional_margins
-from collectors.ised import joined_rows, check_previous, dataset, discover, number, urls_for, revenue_edges
+from collectors.ised import group_means, joined_rows, check_previous, dataset, discover, number, urls_for, revenue_edges
 
 
 class PublishedBenchmarks(unittest.TestCase):
@@ -321,7 +321,32 @@ class PublishedBenchmarks(unittest.TestCase):
             self.assertEqual(count, sum(area in p["areas"] for p in self.rows.values()))
 
 
+    def test_outcome_export(self):
+        payload=json.loads((self.site / 'data/outcomes.json').read_text())
+        self.assertEqual(len(payload['profiles']),len(self.rows))
+        if self.meta['year']==2024:
+            self.assertEqual(payload['profiles']['51223'][1]['00'],
+                             [334,80.2,-8400,'A',[110400,'C'],[-490600,'B']])
+            self.assertIsNone(payload['profiles']['518'][1]['12'][-1])
+            with (self.site / 'data/benchmarks.csv').open() as f:
+                row=next(r for r in csv.DictReader(f) if r['naics']=='51223' and r['geography']=='Canada')
+                self.assertEqual(row['non_profitable_group_mean_cad'],'-490600')
+
+
 class SourceParsing(unittest.TestCase):
+    def test_missing_values_and_unexpected_signs(self):
+        row=['']*41
+        row[16:18]=['110.4','C']
+        row[34:36]=['9999.9','A']
+        self.assertEqual(group_means(row),[[110400,'C'],None])
+        row[34]='0'
+        self.assertEqual(group_means(row)[1],[0,'A'])
+        for value,grade in [('3','C'),('-3','?')]:
+            row[34:36]=[value,grade]
+            with self.assertRaises(ValueError):
+                group_means(row)
+
+
     def test_cutoffs_preserve_suppression_and_validate_adjacent_ranges(self):
         self.assertEqual(revenue_edges(["30","9999","9999","340","340","850","850","5000"]),
                          [30000,None,340000,850000,5000000])

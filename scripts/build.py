@@ -2,6 +2,7 @@
 """Publish financial profiles and the private comparison calculator from a saved ISED edition."""
 
 import rent
+from books import books
 import industries
 from collections import Counter, defaultdict
 import csv
@@ -143,8 +144,8 @@ def comparison_header(prefix, year, profiles, shortcuts, *, home=False):
     )
     return f"""<div class="hero">
 <div class="intro"><p class="eyebrow">Canadian benchmarks · {year}</p>
-<{tag} class="comparison-prompt">How does your business <em>compare?</em></{tag}>
-<p class="lead">See sales, expenses and profit margins for small businesses in your industry and region.</p></div>
+<{tag} class="comparison-prompt">How much do businesses <em>keep?</em></{tag}>
+<p class="lead">Explore Canadian business profits by industry and region. {('<a class="books-jump" href="#books">Try the music publisher puzzle ↓</a>' if home else 'Compare your own figures privately.')}</p></div>
 <img class="machine" src="{prefix}adding-machine.webp" alt="" fetchpriority="high">
 <div class="find">
 <div class="interactive lookup">
@@ -351,6 +352,8 @@ def report(p, meta, featured=False, places=None, industry_name=None, jump=""):
     if p["code"] in {"722511", "722512"}:
         extra_links += a("../7225/#restaurant-count", "Restaurant location counts")
     prefix = "./" if featured else "../../"
+    if not featured:
+        extra_links += f'<a id="outcome-jump" href="../../?books={p["code"]}.00.guess#books">Profitable businesses vs average profit</a>'
     observations = chart_data(areas)
     table_rows = "".join(
         f'<tr><th scope="row">{label}</th><td class="amount" data-money="{i}">{money(ca["mean"][i])}</td>'
@@ -628,6 +631,8 @@ def build(root=ROOT):
                 )
             sheets = {"records/": ["directory"], "compare/": ["pair"],
                       "rent-and-profit/": ["lease"], "fees.html": []}.get(path, ["scenario", "lease"])
+            if not path:
+                sheets = [*sheets, "books"]
             styles = "".join(f'<link rel="stylesheet" href="{prefix}{sheet}.css">' for sheet in sheets)
             out = (
                 tpl.replace("{{STYLES}}", styles)
@@ -697,6 +702,7 @@ def build(root=ROOT):
                 f"Open the {selected['name'].lower()} profile",
             )
             + "</p>"
+            + books(stage, profiles, meta, config["books"], GEO)
             + picks
             + browse(selected, "./", profiles, tree, examples)
             + sources(meta, selected, "./"),
@@ -745,6 +751,8 @@ def build(root=ROOT):
                     "revenue_75th_cutoff_cad", "maximum_revenue_cad",
                     "bottom_quartile_mean_profit_cad", "lower_middle_quartile_mean_profit_cad",
                     "upper_middle_quartile_mean_profit_cad", "top_quartile_mean_profit_cad",
+                    "profitable_group_mean_cad", "profitable_group_grade",
+                    "non_profitable_group_mean_cad", "non_profitable_group_grade",
                 ]
             )
             for p in items:
@@ -764,6 +772,8 @@ def build(root=ROOT):
                             *row["quartiles"],
                             *row["revenue_edges"],
                             *row["quartile_profits"],
+                            *(value for group in row.get("group_means", [None, None])
+                              for value in (group or [None, None])),
                         ]
                     )
         restaurant_counts = read(root / "data/restaurant-locations.json")

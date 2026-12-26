@@ -1,11 +1,20 @@
 # Business Bench
 
 <!-- coolcode:guide -->
+Try the music publisher puzzle. If 80.2% of the businesses were profitable in 2024, did the group average a profit or a loss? Reveal the group averages, switch to photography or paper mills, then choose another industry and region. Open the industry figures to check the source and grades.
 Choose full-service restaurants and British Columbia. Try $120,000 in sales and $84,000 in expenses to see a 30% margin and compare the annual dollar difference with the published revenue group. Follow Local business counts to compare employer locations in Surrey and Vancouver. That wider industry includes limited-service restaurants. Your figures stay in this tab.
 Choose Test a lease by year. Enter monthly rent and an annual profit goal. See how many matched years meet your goal and which year sets the lowest rent limit. Choose a year to check the revenue range and source. Try its suggested rent to check all matched years. Look for the Canada notice if there is no benchmark for your region.
 <!-- /coolcode:guide -->
 
 [Open Business Bench](https://coolcode.ca/businessbench/) · [Browse industry profiles](https://coolcode.ca/businessbench/records/) · [Download the financial data](https://coolcode.ca/businessbench/data/benchmarks.csv)
+
+## Can the majority and the average point in opposite directions?
+
+[Guess the result](https://coolcode.ca/businessbench/?books=51223.00.guess#books) or [open the figures](https://coolcode.ca/businessbench/?books=51223.00.full#books). In the 2024 edition, 80.2% of the 334 Canadian music publishers in the revenue band were profitable. The profitable group averaged $110,400 in net profit and the non-profitable group averaged a $490,600 loss. ISED published an $8,400 loss across the whole group. Each business counts once in the percentage. A loss can outweigh several smaller profits.
+
+Reproduce this from incorporation status 3, NAICS 51223, area 00 and year 2024 in the ISED files. Use the [profitable and non-profitable businesses file](https://ised-isde.canada.ca/site/financial-performance-data/sites/default/files/documents/profit_non_profit_businesses_2024_30k_5m.csv) for the percentage and both group averages. Read the overall net result from [expenses](https://ised-isde.canada.ca/site/financial-performance-data/sites/default/files/documents/total_expenses_value_2024_30k_5m.csv) and the count from [revenue](https://ised-isde.canada.ca/site/financial-performance-data/sites/default/files/documents/total_revenue_2024_30k_5m.csv). Published dollar fields use thousands. The share and means are independently rounded. Do not substitute a weighted reconstruction for the reported result.
+
+**Another surprise** draws from the displayed edition where over half were profitable and the mean was negative or under half were profitable and the mean was positive. It requires both subgroup values and excludes grade E from any of the three net amounts. Manual selections show more cases, including caution flags and missing figures. Only the public industry code, area and answer visibility enter the puzzle link. No individual tax records or private calculator entries are involved.
 
 ## Try a comparison
 
@@ -107,6 +116,8 @@ The collector compares all combined-status industry and area keys in revenue, ex
 The public status file reports profile counts by geography in `cohorts_by_area`. Code 00 counts national profiles. The sum including Canada equals `regional_cohorts`. These count published comparisons. Geographic groups overlap, so adding their business totals would double-count businesses.
 
 ## Expand or customize
+
+The ordered `books` mapping in `config/profiles.json` supplies example buttons. The first available code is the opening example. Update the introductory link and the guide if you change that example. The monthly ISED import stores each published subgroup mean with its grade in the existing annual shards. Blank and suppressed cells are left unavailable, including in the four additional CSV columns. Older editions can still load without the subgroup fields. The page reads one local `data/outcomes.json` generated from those same records for all selections. Use `?books=51223.00.full#books` for an open answer or replace `full` with `guess` to start a question.
 
 Edit the ordered `finder_shortcuts` object in `config/profiles.json` to change the quick links below the industry search. Use current NAICS codes as keys and short labels as values. Unpublished codes are omitted. The directory derives its sectors, regions and coverage counts from the saved profiles at build time. The calculator and scenario arithmetic run entirely in the browser. The web fonts and their SIL Open Font Licences are in `web/fonts/`. The adding-machine illustration is decorative. All numerical charts use the published data or the visitor’s own inputs.
 
