@@ -565,6 +565,20 @@ def main():
                     page.wait_for_selector('#outcome-jump')
                     page.click('#outcome-jump')
                     page.wait_for_selector('#book-tools')
+                # Follow an industry report to its wider national start-up cohort.
+                page.goto(url + 'records/722511/?area=59')
+                page.locator('.survival-link').press('Enter')
+                expect(page.locator('#a')).to_have_value('Accommodation and food services')
+                expect(page.locator('#years')).to_have_value('5')
+                expect(page.locator('#figures')).to_contain_text('36%')
+                assert page.get_attribute('body', 'data-tool-id') == 'businesssurvival'
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                page.locator('#years').press('ArrowRight')
+                page.click('#share')
+                page.reload()
+                expect(page.locator('#years')).to_have_value('6')
+                page.locator('header a[href="../"]').press('Enter')
+                expect(page.locator('#industry-find')).to_be_visible()
                 assert not errors, errors
                 browser.close()
         finally:

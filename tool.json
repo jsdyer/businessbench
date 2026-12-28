@@ -1,9 +1,9 @@
 {
   "id": "businessbench",
   "title": "Business Bench",
-  "description": "Compare your margin with Canadian small businesses by industry and region. Test monthly rent against historical costs and an annual profit goal.",
+  "description": "Compare small-business profits and rent across Canada. See how many firms stay open after five or ten years by sector or starting size.",
   "category": "money",
-  "tags": ["small business", "NAICS", "ISED", "profit margin", "music publishers", "business profits", "net losses", "Canada", "expenses", "financial benchmarks", "commercial rent", "break-even", "lease", "profit goal"],
+  "tags": ["small business", "NAICS", "ISED", "profit margin", "music publishers", "business profits", "net losses", "Canada", "expenses", "financial benchmarks", "commercial rent", "break-even", "lease", "profit goal", "Business Survival", "business survival rates", "startups", "starting workforce"],
   "icon": "chart-candlestick",
   "url": "/businessbench/",
   "source": "https://github.com/jsdyer/businessbench",
@@ -11,11 +11,16 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "ISED annual financial performance data for incorporated and unincorporated businesses with $30,000 to $5 million in revenue. The source is checked monthly.",
+    "detail": "ISED annual financial performance data for incorporated and unincorporated businesses with $30,000 to $5 million in revenue. Financial data is checked monthly. Survival rates use separate ISED reports and a Statistics Canada study of firms that started in 2002.",
     "cadence": "Monthly",
     "probes": [{"label":"ISED sources checked","url":"https://coolcode.ca/businessbench/data/status.json","path":["checked_at"],"count_at":{"path":["industry_count"],"unit":"industry profiles"}}]
   },
   "use_cases": [
+    { "title": "How many Canadian businesses stay open for ten years?", "path": "businesssurvival/" },
+    { "title": "Canadian business survival rates over time", "path": "businesssurvival/business-survival-rates-canada/" },
+    { "title": "Compare businesses by starting workforce", "path": "businesssurvival/starting-employees/" },
+    { "title": "Compare business survival by ownership", "path": "businesssurvival/business-ownership/" },
+    { "title": "Compare industries for firms started in 2002", "path": "businesssurvival/industry-2002/" },
     { "title": "Compare profit and costs across Canadian industries", "path": "compare/" },
     { "title": "How much rent do Canadian businesses pay by industry?", "path": "rent-and-profit/" },
     { "title": "Compare incorporation filing fees", "path": "fees.html" },

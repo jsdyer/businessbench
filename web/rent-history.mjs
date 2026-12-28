@@ -279,7 +279,7 @@ export function setupHistory(editions,geos,{root="../",inline=false}={}) {
       active={data,area};
       if(data.sector) {
         const params=new URLSearchParams({edition:'2002 entrants',group:'0',a:data.sector,b:'Business sector',years:'5'});
-        el('related').append(link('Survival rates for '+data.sector,'https://coolcode.ca/businesssurvival/#'+params),
+        el('related').append(link('Survival rates for '+data.sector,'https://coolcode.ca/businessbench/businesssurvival/#'+params),
           ' · Broader national industry, businesses that started in 2002. Where shown, local counts use four-digit industry groups.');
       }
       draw();

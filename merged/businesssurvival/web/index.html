@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en-CA" data-theme="custom">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="{{DESCRIPTION}}" />
+    <meta name="referrer" content="no-referrer" />
+    <title>
+      Canadian small business survival rates by year, sector and size · CoolCode
+    </title>
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.mjs"></script>
+    {{VISIT_COUNTER}}
+  </head>
+  <body data-tool-id="{{TOOL_ID}}">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="survival-nav">
+      <a href="../">← Business Bench</a>
+      <nav>
+        <a href="#sources">Sources</a>
+        <a href="{{SOURCE_URL}}">GitHub ↗</a>
+      </nav>
+    </header>
+    <main id="main">
+      <div class="intro">
+        <h1>{{TITLE}}</h1>
+        <p>How many Canadian firms stayed open?</p>
+        {{COMMITMENTS}}
+      </div>
+      <p id="loading" role="status">Loading the collection…</p>
+      <noscript
+        >Enable JavaScript for the interactive controls. The sources and worked
+        example are below.</noscript
+      >
+      <div id="work" hidden>
+        <div class="controls">
+          <label>Source and edition<select id="edition"></select></label
+          ><label>Compare by<select id="group"></select></label
+          ><button id="industries">Compare industries from 2002 →</button>
+        </div>
+        <div class="controls">
+          <label>First group<select id="a"></select></label
+          ><label>Second group<select id="b"></select></label>
+        </div>
+        <section class="panel timeline">
+          <div class="row">
+            <label class="grow"
+              ><span id="age">Years after entry</span
+              ><input
+                id="years"
+                type="range"
+                min="0"
+                step="1"
+                aria-label="Years after entry"
+            /></label>
+            <div id="jumps" class="row"></div>
+          </div>
+        </section>
+        <div class="split gap">
+          <section class="panel">
+            <div class="eyebrow" id="editionLabel"></div>
+            <h2 id="headline"></h2>
+            <div id="figures" class="duo"></div>
+            <p id="gap" role="status"></p>
+            <p class="sub">
+              Each square represents one business out of 100. Filled squares
+              round to the nearest whole business. The percentages keep the
+              published precision.
+            </p>
+          </section>
+          <section class="panel">
+            <h2>Survival over time</h2>
+            <p class="sub">Share still active (%) by years since entry</p>
+            <div id="key"></div>
+            <div id="plot"></div>
+            <a id="source">Open the source table ↗</a>
+            <p id="scope" class="gap"></p>
+          </section>
+        </div>
+        <section class="panel gap">
+          <h2>Compare every group at this age</h2>
+          <div id="ranking"></div>
+        </section>
+        <details class="panel gap">
+          <summary>Exact values for every year</summary>
+          <div class="scroll"><table id="values"></table></div>
+        </details>
+        <button class="gap" id="csv">Download comparison (CSV)</button>
+        <div class="actions">
+          <button id="share">Copy link to this view</button
+          ><button id="print">Print</button
+          ><span id="shared" role="status"></span>
+        </div>
+      </div>
+      <!-- common-use-links -->
+      <!-- rate-guides -->
+      <section id="sources">
+        <h2>Sources and method</h2>
+        <p>
+          In the 2025 edition of
+          <a
+            href="https://ised-isde.canada.ca/site/sme-research-statistics/en/key-small-business-statistics/key-small-business-statistics-2025#fig4"
+            >Key Small Business Statistics</a
+          >, the ten-year averages are 52.0% for goods producers and 47.2% for
+          service businesses. The difference is 4.8 percentage points. These are
+          historical group averages. An exit does not by itself establish
+          bankruptcy. Survival alone says nothing about profitability.
+        </p>
+        <p>
+          Innovation, Science and Economic Development Canada (ISED) reports
+          average rates across the entry years it can follow for each duration.
+          Later points can cover fewer entry years. The 2025 sector series
+          covers businesses with 1–99 employees and excludes utilities and
+          management of companies and enterprises. Workforce size is measured at
+          entry. Ownership figures use the publisher’s categories. Each
+          breakdown stands alone. Check each linked figure for exclusions and
+          definitions, which can change between editions.
+        </p>
+        <p>
+          The separate
+          <a
+            href="https://www150.statcan.gc.ca/n1/pub/11-622-m/2012028/part-partie1-eng.htm"
+            >Statistics Canada study of 2002 entrants</a
+          >
+          follows a single group for seven years. We multiply its survival
+          probabilities by 100 and show entry as 100%. Industries without
+          estimates are omitted. This study has a different population and
+          method. Use it to compare industries within that study.
+        </p>
+        <p>
+          Adapted from ISED figures 4–6 (2022–2025 editions) and Statistics
+          Canada, <em>The Death of New Canadian Firms</em>, table 2. See the
+          <a href="https://open.canada.ca/en/open-government-licence-canada"
+            >Open Government Licence – Canada</a
+          >
+          and
+          <a href="https://www.statcan.gc.ca/en/reference/licence"
+            >Statistics Canada Open Licence</a
+          >. CoolCode is independent of both publishers.
+        </p>
+        <p>
+          Selections stay in this tab. A copied link includes your selection
+          after the #. CoolCode counts aggregate visits. Source links open the
+          publisher’s site.
+        </p>
+      </section>
+      <nav class="row gap" aria-label="Related tools">
+        <a href="../"
+          >Compare expenses and margins in Business Bench</a
+        ><a href="/insolvencyatlas/">Explore insolvency filings</a
+        ><a href="/filingdelta/">Read public company filings</a>
+      </nav>
+    </main>
+    <footer>
+      <span
+        >By Jeffrey Dyer · <a href="https://coolcode.ca/">CoolCode.ca</a></span
+      ><a href="https://github.com/jsdyer/businessbench/tree/main/merged/businesssurvival/web/data">Data files on GitHub</a
+      >{{ISSUE_LINK}}
+    </footer>
+  </body>
+</html>

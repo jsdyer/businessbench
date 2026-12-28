@@ -31,7 +31,23 @@ class PublishedBenchmarks(unittest.TestCase):
         for path in self.site.rglob("*.html"):
             icon = re.search(r'<link rel="icon" href="([^"?]+)', path.read_text())
             self.assertIsNotNone(icon, path)
-            self.assertEqual((path.parent / icon[1]).resolve(), mark)
+            expected = (self.site / "businesssurvival/mark.svg"
+                        if path.is_relative_to(self.site / "businesssurvival") else mark)
+            self.assertEqual((path.parent / icon[1]).resolve(), expected)
+
+    def test_survival_pages_share_one_section_and_keep_the_source_tables(self):
+        folder = self.site / "businesssurvival"
+        for source in (ROOT / "merged/businesssurvival/web/data").glob("*.json"):
+            self.assertEqual((folder / "data" / source.name).read_bytes(), source.read_bytes())
+        for path in folder.rglob("*.html"):
+            target = BASE + path.relative_to(self.site).as_posix().removesuffix("index.html")
+            page = path.read_text()
+            self.assertIn(f'rel="canonical" href="{target}"', page)
+            self.assertEqual(page.count('data-tool-id="businesssurvival"'), 1)
+            self.assertEqual(page.count('/assets/tool-metrics.js'), 1)
+            self.assertNotIn("merged/businesssurvival/tree/main", page)
+        self.assertIn("businessbench/tree/main/merged/businesssurvival/web/data",
+                      (folder / "index.html").read_text())
 
     def test_dataset_describes_the_financial_cohort_and_download(self):
         page = (self.site / "index.html").read_text()
@@ -55,7 +71,10 @@ class PublishedBenchmarks(unittest.TestCase):
         self.assertEqual(
             set(urls),
             {BASE, BASE + "compare/", BASE + "fees.html", BASE + "rent-and-profit/", BASE + "records/"}
-            | {BASE + "records/" + code + "/" for code in self.rows},
+            | {BASE + "records/" + code + "/" for code in self.rows}
+            | {BASE + "businesssurvival/" + path for path in (
+                "", "starting-employees/", "industry-2002/", "business-ownership/",
+                "business-survival-rates-canada/")},
         )
         self.assertEqual(len(urls), len(set(urls)))
         directory = (self.site / "records/index.html").read_text()

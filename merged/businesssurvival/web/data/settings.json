@@ -1,0 +1,10 @@
+{
+  "edition": "2025",
+  "age": 10,
+  "years": [1, 5, 10, 15],
+  "examples": {
+    "Sector": ["Goods-producing", "Services-producing"],
+    "Starting workforce": ["1–4 employees", "20–99 employees"],
+    "Industry": ["Construction", "Retail trade"]
+  }
+}

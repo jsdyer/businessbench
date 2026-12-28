@@ -1,0 +1,25 @@
+{
+  "id": "businesssurvival",
+  "title": "Business Survival",
+  "description": "How many of 100 new Canadian businesses are still operating ten years later? Compare sectors, starting sizes and report editions.",
+  "category": "explorers",
+  "tags": [
+    "business",
+    "survival",
+    "Canada",
+    "entrepreneurs",
+    "startups",
+    "employment",
+    "ISED",
+    "statistics"
+  ],
+  "icon": "chart-no-axes-combined",
+  "url": "/businesssurvival/",
+  "source": "https://github.com/jsdyer/businesssurvival",
+  "hosting": "project",
+  "access": "browser",
+  "data_info": {
+    "mode": "reference",
+    "detail": "Innovation, Science and Economic Development Canada, Key Small Business Statistics, historical editions."
+  }
+}

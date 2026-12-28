@@ -4,7 +4,14 @@
 Try the music publisher puzzle. If 80.2% of the businesses were profitable in 2024, did the group average a profit or a loss? Reveal the group averages, switch to photography or paper mills, then choose another industry and region. Open the industry figures to check the source and grades.
 Choose full-service restaurants and British Columbia. Try $120,000 in sales and $84,000 in expenses to see a 30% margin and compare the annual dollar difference with the published revenue group. Follow Local business counts to compare employer locations in Surrey and Vancouver. That wider industry includes limited-service restaurants. Your figures stay in this tab.
 Choose Test a lease by year. Enter monthly rent and an annual profit goal. See how many matched years meet your goal and which year sets the lowest rent limit. Choose a year to check the revenue range and source. Try its suggested rent to check all matched years. Look for the Canada notice if there is no benchmark for your region.
+Open the full-service restaurant profile and follow its survival link. In the broader accommodation and food services sector, 36% of Canadian firms that started in 2002 were still operating after five years. Compare that with 42% for the business sector. The financial profiles cover a different group and year.
 <!-- /coolcode:guide -->
+
+## [Business Survival](https://coolcode.ca/businessbench/businesssurvival/)
+
+The [survival module](merged/businesssurvival/README.md) retains the ISED editions and Statistics Canada cohort, four reference tables and interactive chart. Its reviewed figures are independent of the monthly financial update. Follow its import instructions to revise them. Review the Canadian sector names in `config/rent-history.json` against the 2002 study when updating. The industry links use only the broader national group and a time since entry. No local financial inputs are shared.
+
+Run `node --test tests/*.test.mjs`, `python3 -m unittest discover -s tests -v` and `python3 scripts/build.py` at the project root. With Playwright and Chromium installed, run `python3 tests/browser_smoke.py`. Repeat the test commands in `merged/businesssurvival/`. The parent build publishes only generated site files, including the section under `businesssurvival/`. Push the reviewed changes to main for the parent Pages workflow. Verify the nested canonical URLs, sitemap and bookmarks from `/businesssurvival/` after publishing. Retain the `businesssurvival` section counter and the existing parent scheduler.
 
 [Open Business Bench](https://coolcode.ca/businessbench/) · [Browse industry profiles](https://coolcode.ca/businessbench/records/) · [Download the financial data](https://coolcode.ca/businessbench/data/benchmarks.csv)
 

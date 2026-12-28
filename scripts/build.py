@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from xml.etree import ElementTree as ET
@@ -333,7 +334,19 @@ def location_panel(places):
 <small>Start with these two places or choose your own.</small></div></aside>"""
 
 
-def report(p, meta, featured=False, places=None, industry_name=None, jump=""):
+def survival_link(sector, series, prefix):
+    """Use a national sector comparison only where the 2002 study has a matching series."""
+    if not sector or sector == "Business sector" or sector not in series:
+        return ""
+    age = 5
+    rate = series[sector][age]
+    target = urlencode(dict(edition="2002 entrants", group=0, a=sector, b="Business sector", years=age))
+    return (f'<a class="survival-link" href="{prefix}businesssurvival/#{escape(target)}">'
+            f'{escape(sector)} · {rate:g}% of Canadian firms that started in 2002 '
+            'were still operating after five years. Compare the broader sector →</a>')
+
+
+def report(p, meta, featured=False, places=None, industry_name=None, jump="", survival=""):
     year = meta["year"]
     areas = p["areas"]
     ca = areas["00"]
@@ -418,7 +431,7 @@ def report(p, meta, featured=False, places=None, industry_name=None, jump=""):
 <tr><th scope="row">Profitable businesses</th><td data-local="profitable"></td><td>{pct(ca["profitable"])}</td></tr></tbody></table>
 <p>Canada includes this region. The gap uses unrounded margins. <a id="region-link">Link to this regional benchmark</a></p></div>
 <nav id="report-guide" aria-label="More in this report">
-<div><h3>Compare</h3><a id="compare-industries" href="{prefix}compare/?left={p["code"]}">Compare this industry with another</a>{extra_links}{jump}</div>
+<div><h3>Compare</h3><a id="compare-industries" href="{prefix}compare/?left={p["code"]}">Compare this industry with another</a>{extra_links}{jump}{survival}</div>
 <div><h3>Costs and profit</h3><a href="#by-revenue">Profit by revenue range</a><a id="rent-link" href="{prefix}rent-and-profit/?code={p["code"]}">What if rent changes?</a><a id="past-rent" href="{prefix}rent-and-profit/?code={p["code"]}#rent-history">Compare break-even rent by year</a></div>
 <div><h3>Reference</h3><a href="#annual-figures">Annual figures and grades</a><a href="#related-industries">Related industries</a><a href="#sources">Sources and coverage</a><a class="interactive" href="#industry-find">Change industry ↑</a></div>
 </nav>
@@ -601,6 +614,21 @@ def restaurant_intro(profile, locations, profiles):
     return title, desc, "".join(body)
 
 
+def build_survival(stage):
+    """Run the archived edition's builder in isolation, then give all pages their final URLs."""
+    source = ROOT / "merged" / "businesssurvival"
+    subprocess.run([sys.executable, "scripts/build.py"], cwd=source, check=True)
+    target = stage / "businesssurvival"
+    shutil.copytree(source / "dist", target, ignore=shutil.ignore_patterns(".nojekyll"))
+    for page in sorted(target.rglob("*.html")):
+        text = page.read_text(encoding="utf-8")
+        text = text.replace("https://coolcode.ca/businesssurvival/", BASE + "businesssurvival/")
+        text = text.replace("https://github.com/jsdyer/businesssurvival", "https://github.com/jsdyer/businessbench/tree/main/merged/businesssurvival")
+        text = text.replace("/report/?tool=businesssurvival", "/report/?tool=businessbench")
+        page.write_text(text, encoding="utf-8")
+        yield page.relative_to(stage).as_posix().removesuffix("index.html")
+
+
 def build(root=ROOT):
     root = Path(root)
     profiles, meta = read_data(root)
@@ -686,6 +714,12 @@ def build(root=ROOT):
             write(stage / f'data/rent-history/{sector}.json', enc(rows))
         save('rent-and-profit/', rent.TITLE, rent.DESCRIPTION,
              rent.page(profiles, meta, read(root / 'config/rent-examples.json')))
+        series = read(root / "merged/businesssurvival/web/data/survival.json")["2002 entrants"][0]["series"]
+
+        def related_survival(code, prefix):
+            sector = archive.get(code[:2], {}).get(code, {}).get("sector")
+            return survival_link(sector, series, prefix)
+
         selected = profiles[feature]
         picks = highlights(profiles, meta["year"])
         hero = comparison_header("./", meta["year"], profiles, shortcuts, home=True)
@@ -695,6 +729,7 @@ def build(root=ROOT):
             tool["description"],
             hero
             + report(selected, meta, featured=True, places=places.get(feature),
+                     survival=related_survival(feature, "./"),
                      jump='<a href="#highlights">Industry highlights</a>' if picks else "")
             + '<p class="line">'
             + a(
@@ -702,6 +737,8 @@ def build(root=ROOT):
                 f"Open the {selected['name'].lower()} profile",
             )
             + "</p>"
+            + '<p class="line"><a href="./businesssurvival/">How many Canadian businesses stay open for 10 years?</a> '
+            'Compare starting sizes and sectors. Staying open and making a profit are different outcomes.</p>'
             + books(stage, profiles, meta, config["books"], GEO)
             + picks
             + browse(selected, "./", profiles, tree, examples)
@@ -794,7 +831,8 @@ def build(root=ROOT):
                 title,
                 desc,
                 comparison_header("../../", meta["year"], profiles, shortcuts)
-                + report(p, meta, places=places.get(code), industry_name=label, jump=jump)
+                + report(p, meta, places=places.get(code), industry_name=label, jump=jump,
+                         survival=related_survival(code, "../../"))
                 + intro
                 + browse(p, "../../", profiles, tree)
                 + sources(meta, p, "../../"),
@@ -821,6 +859,7 @@ def build(root=ROOT):
             f"Explore {total:,} published industry profiles in ISED’s {meta['year']} Canadian small-business financial performance edition.",
             index,
         )
+        survival_pages = list(build_survival(stage))
         sitemap = ET.Element(
             "urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         )
@@ -830,6 +869,7 @@ def build(root=ROOT):
             "compare/",
             "rent-and-profit/",
             "records/",
+            *survival_pages,
             *["records/" + code + "/" for code in sorted(profiles)],
         ]:
             ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = BASE + path
