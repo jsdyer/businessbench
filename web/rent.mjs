@@ -13,7 +13,7 @@ function draw(before, after) {
   for (const [i, amount] of [before, after].entries()) {
     const label = document.createElement('p'), track = document.createElement('div');
     const bar = document.createElement('span');
-    label.textContent = (i ? 'With this change' : 'Published mean') + ' · ' + money(amount);
+    label.textContent = (i ? 'After' : 'Before') + ' · ' + money(amount);
     track.setAttribute('aria-hidden', 'true');
     track.style.setProperty('--zero', scale.zero + '%');
     bar.style.left = scale.bars[i].start + '%';
@@ -46,30 +46,44 @@ function start({rows, geos, editions}) {
   let preferred = params.get('area') || '00';
   function render() {
     const p = byCode.get(industry.value), change = +rate.value;
-    for (const b of picks) b.setAttribute('aria-pressed', String(b.dataset.example === p?.code));
+    for (const b of picks) {
+      const active = b.dataset.example === p?.code;
+      b.setAttribute('aria-pressed', String(active));
+      b.setAttribute('aria-disabled', String(active && !filter.value));
+    }
     const notice = p ? regionNotice(preferred, area.value, geos) : '';
     el('scope').textContent = notice;
     el('scope').hidden = !notice;
+    document.querySelector('.lease-jump').hidden = !p;
+    for (const target of ['coverage','preview','profile']) el(target).hidden = !p;
     history(p,area.value,preferred);
     if (!p) return;
-    for (const b of changes) b.setAttribute('aria-pressed', String(+b.dataset.rate === change));
+    for (const b of changes) {
+      const active = +b.dataset.rate === change;
+      b.setAttribute('aria-pressed', String(active));
+      b.toggleAttribute('data-coolcode-action', !active);
+    }
     const row = p.areas[area.value], model = rentScenario(row,change);
     el('percent').textContent = signed(change);
     rate.setAttribute('aria-valuetext', signed(change));
-    el('group').textContent = p.name + ' · ' + geos[area.value] + ' · ' +
-      row.n.toLocaleString('en-CA') + ' businesses';
+    el('group').textContent = p.name + ' · ' + geos[area.value];
+    el('condition').textContent = change === 0 ? 'With rent unchanged' :
+      'If rent ' + (change > 0 ? 'rose ' : 'fell ') + Math.abs(change) + '%';
+    el('coverage').textContent = row.n.toLocaleString('en-CA') +
+      ' businesses · Rent grade ' + (row.grades[0] || 'unavailable') +
+      ' · Net result grade ' + (row.grades[1] || 'unavailable');
     el('profile').href = '../records/' + p.code + '/?area=' + area.value + '#financial-profile';
     el('share').href = '?' + new URLSearchParams({code:p.code, area:area.value, change}) + '#rent-lab';
     el('output').hidden = !model;
     el('warning').classList.toggle('caution', !model || row.grades.includes('E'));
-    el('preview').textContent = p.name + ' · ' + geos[area.value] + ' · ' + (model ? money(row.profit) + ' → ' + money(model.result) + ' annual net result' : 'Unavailable for this group');
+    el('preview').textContent = model ? 'Annual result ' + money(row.profit) + ' → ' +
+      money(model.result) + ' · See chart ↑' : 'Unavailable for this group ↑';
     if (!model) {
       el('warning').textContent = 'This example needs a published net result and a rent figure of zero or more. Try another region or industry.';
       return;
     }
-    el('warning').textContent = 'Quality grades · Rent ' + (row.grades[0] || 'ungraded') +
-      ' · Net result ' + (row.grades[1] || 'ungraded') +
-      (row.grades.includes('E') ? ' · Use with caution' : '');
+    el('warning').textContent = row.grades.includes('E') ?
+      'Grade E estimate · Use with caution' : '';
     el('cost').textContent = 'Annual rent moves from ' + money(row.rent) + ' to ' +
       money(model.newRent) + ' (' + money(Math.abs(model.difference)) +
       (change < 0 ? ' less' : ' extra') + ').';
@@ -113,11 +127,17 @@ function start({rows, geos, editions}) {
   };
   area.onchange = () => { preferred = area.value; render(); };
   rate.oninput = render;
-  for (const b of changes) b.onclick = () => {rate.value = b.dataset.rate; render();};
+  for (const b of changes) b.onclick = () => {
+    if (rate.value === b.dataset.rate) return;
+    rate.value = b.dataset.rate;
+    render();
+  };
   for (const b of picks) b.onclick = () => {
+    if (b.getAttribute('aria-disabled') === 'true') return;
     filter.value = '';
     list(b.dataset.example);
   };
+  el('intro')?.remove();
   el('loading').hidden = true;
   el('lab').hidden = false;
   if (location.hash === '#rent-lab') el('lab').scrollIntoView();

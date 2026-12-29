@@ -662,6 +662,8 @@ def build(root=ROOT):
             if not path:
                 sheets = [*sheets, "books"]
             styles = "".join(f'<link rel="stylesheet" href="{prefix}{sheet}.css">' for sheet in sheets)
+            if path == "rent-and-profit/":
+                styles = styles.replace("lease.css", "lease.css?v=annual")
             out = (
                 tpl.replace("{{STYLES}}", styles)
                 .replace("{{TITLE}}", escape(title))

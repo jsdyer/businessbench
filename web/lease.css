@@ -1,10 +1,15 @@
 /* Industry rent simulator and the private multi-year lease comparison. */
-.rent-page h1 {
-  max-width: none;
-  font-size: clamp(2rem, 4.2vw, 3.55rem);
-  text-wrap: balance;
-}
-.rent-page .lead { max-width: 75ch }
+main:has(.rent-page) {padding-top:clamp(.5rem,1.4vw,1.25rem)}
+.rent-title {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.25rem}
+.rent-title h1 {font-size:clamp(1.48rem,3.3vw,2.7rem); margin:0; max-width:none}
+.rent-title .lease-jump {min-height:44px; line-height:44px; font-size:clamp(.82rem,1.5vw,1rem)}
+#rent-lab {margin-top:.6rem}
+#rent-intro {border-radius:14px; margin-top:.6rem; padding:clamp(1rem,2.1vw,1.6rem)}
+#rent-intro p:last-child {margin:.65rem 0 0}
+#rent-intro strong {font:400 2rem/1.1 var(--display);color:var(--gold)}
+.rent-panel:has(.rent-result[hidden]) {grid-template-columns:minmax(0,1fr)}
+.rent-controls h2 {font-size:clamp(1.45rem,2vw,1.95rem)}
+#rent-coverage {font-size:.89rem;color:var(--muted)}
 .rent-page .rent-panel,
 .rent-page .rent-table,
 #rent-history,
@@ -16,15 +21,6 @@
 }
 #rent-lab, #rent-history { scroll-margin-top: 1rem }
 .rent-controls, .rent-result, .rent-table, #rent-history { padding: var(--inset) }
-.rent-shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: .65rem;
-  margin-bottom: .9rem;
-}
-.rent-shortcuts .rent-picks { margin: 0 }
 .rent-picks { gap: .4rem }
 .rent-picks button {
   font-size: .91rem;
@@ -46,16 +42,20 @@
 .rent-fields label, .history-inputs label { font-size: .94rem }
 .rent-fields input, .rent-fields select { margin-bottom: .75rem; min-height: 2.8rem }
 #rent-matches { font-size: .9rem; color: var(--green) }
-#rent-matches:empty, #copy-note:empty,
-#rent-lab:has(.rent-result[hidden]) :is(.rent-adjust,.lease-jump) {
-  display: none;
+#rent-matches:empty, #copy-note:empty, #rent-warning:empty {display:none}
+.rent-result .rent-adjust {margin:.8rem 0 0;order:0}
+.rent-adjust .rent-picks {
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:.34rem;
+  margin-bottom:.5rem;
 }
-.rent-adjust {
-  order: 0;
-  padding-top: .75rem;
-  margin-top: .25rem;
-  border-top: 1px solid var(--line);
+.rent-adjust .rent-picks button {
+  border-radius:7px; min-height:44px; font-size:.94rem;
+  padding:.25rem .1rem; background:#125346; border:1px solid #73a495; color:white;
 }
+.rent-adjust .rent-picks button:hover {border-color:white; background:#206554}
+.rent-adjust .rent-picks button[aria-pressed=true] {color:var(--deep);background:var(--gold);border-color:var(--gold);box-shadow:inset 0 -3px #ab631a}
 .rent-adjust label {
   display: flex;
   justify-content: space-between;
@@ -79,18 +79,13 @@
   margin: 0;
   cursor: pointer;
 }
-.rent-adjust .rent-picks button { flex: auto; padding-inline: .45rem; border-radius: 8px }
-#rent-preview {
-  display: none;
-  margin: .75rem 0;
-  border: none;
-  border-radius: 8px;
-  background: var(--mint);
-  color: var(--deep);
-  font-size: .9rem;
-}
+#rent-percent {color:var(--gold)}
+#rent-rate {accent-color:var(--gold)}
+#rent-condition {font-size:1.04rem;margin:.85rem 0 .1rem}
+#rent-preview {display:none}
+.rent-result .rent-assumption {margin:0; font-size:.89rem;color:#c0dfd5}
 .lease-jump, .history-actions a { font-size: .92rem; font-weight: bold }
-.rent-result {
+#rent-intro, .rent-result {
   background: var(--deep);
   color: var(--white);
   font-size: .96rem;
@@ -103,9 +98,9 @@
 #rent-head {
   color: var(--gold);
   font-size: clamp(1.85rem, 3.3vw, 2.7rem);
-  margin-block: 1rem .4rem;
+  margin-block: .18rem .4rem;
 }
-#rent-chart { margin-top: 1.25rem }
+#rent-chart { margin-top: .6rem }
 #rent-chart p { font-weight: bold; margin-bottom: .35rem }
 #rent-chart div { height: 1.05rem; background: #2f6358 }
 #rent-chart .gain { background: #90e9be }
@@ -113,8 +108,8 @@
   background: repeating-linear-gradient(120deg, #ffb184 0 5px, #c05a34 5px 8px);
 }
 #rent-limit {
-  margin-top: 1rem;
-  padding-block: .85rem;
+  margin-top: .75rem;
+  padding-top: .6rem;
   border-top: 1px solid #528175;
 }
 .rent-table td:last-child { background: var(--mint); font-weight: bold }
@@ -177,22 +172,23 @@
 #history-cards article:focus { outline-color: var(--green) }
 #history-cards dl { padding-block: .45rem; border-block: 1px solid var(--line) }
 #history-cards button { padding-inline: .5rem; min-height: 2.75rem }
+@media (max-width: 60rem) {
+  .rent-adjust .rent-picks {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 @media (max-width: 54rem) {
   .lease-workspace { grid-template-columns: minmax(0,1fr) }
   .lease-inputs { padding: 0; border: 0 }
 }
 @media (max-width: 760px) {
-  .rent-panel .rent-controls { display: block }
-  .rent-panel:has(#rent-warning:not(.caution)) #rent-preview { display: block; margin-bottom: 0 }
-  .rent-shortcuts .rent-picks { display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)) }
-  .rent-picks button { padding: .3rem; font-size: .84rem; line-height: 1.15 }
-  .rent-adjust .rent-picks {
-    display: grid;
-    grid-template-columns: 1fr 1.15fr 1fr 1fr 1.15fr;
-    margin-bottom: 0;
-    gap: .25rem;
-  }
-  .rent-adjust .rent-picks button { padding: .3rem .1rem }
+  .rent-panel .rent-controls {display:block}
+  .rent-panel .rent-result {padding:1rem}
+  .rent-controls .rent-picks {display:grid; grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rent-controls .rent-picks button {padding:.35rem; font-size:.9rem; line-height:1.2}
+  #rent-preview {display:block; margin:0 0 1rem; color:var(--deep); background:var(--mint); border:0; border-radius:8px}
+  #rent-head {font-size:clamp(1.55rem,7.2vw,2rem)}
+  #rent-group {font-size:.95rem;line-height:1.3}
+  #rent-condition {margin-top:.48rem}
+  .rent-adjust .rent-picks {grid-template-columns:repeat(6,minmax(0,1fr))}
   #lease[open] { padding: .6rem }
   #lease #rent-history { padding: .8rem }
   .history-inputs { gap: .65rem }
@@ -206,16 +202,15 @@
   #history-result strong { font-size: 1.35rem }
   .rent-fields label, .history-inputs label { font-size: .88rem }
 }
-@media (max-width: 375px) {
-  .rent-shortcuts .rent-picks { grid-template-columns: repeat(2,minmax(0,1fr)) }
-  .rent-adjust .rent-picks { display: flex }
-  .rent-adjust .rent-picks button { flex: 1 1 30% }
+@media (max-width: 465px) {
+  .rent-adjust .rent-picks {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rent-controls .rent-picks {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media print {
   /* Print the public example only. The historical test accepts private amounts. */
-  .rent-page #rent-history, .rent-shortcuts, .rent-page .rent-controls { display: none !important }
+  .rent-page #rent-history, .lease-jump, .rent-adjust, .rent-page .rent-controls { display: none !important }
   .rent-page .rent-panel { display: block; break-inside: avoid }
   .rent-page .rent-result { background: white; color: black }
-  .rent-result :is(#rent-head, #rent-warning, a, small, .rent-axis) { color: black }
+  .rent-result :is(#rent-head, #rent-warning, a, small, .rent-assumption, .rent-axis) { color: black }
   #rent-chart div { print-color-adjust: exact }
 }

@@ -1,6 +1,7 @@
 # Business Bench
 
 <!-- coolcode:guide -->
+In Rent and profit, try +20% instead of +30%. Full-service restaurants in Canada averaged $22,200 in net profit in 2024. Increasing only their rent by 30% would leave an $810 loss per business. At 20% the model shows a $6,860 profit. Try another industry or region and move the slider to find its break-even point.
 Try the music publisher puzzle. If 80.2% of the businesses were profitable in 2024, did the group average a profit or a loss? Reveal the group averages, switch to photography or paper mills, then choose another industry and region. Open the industry figures to check the source and grades.
 Choose full-service restaurants and British Columbia. Try $120,000 in sales and $84,000 in expenses to see a 30% margin and compare the annual dollar difference with the published revenue group. Follow Local business counts to compare employer locations in Surrey and Vancouver. That wider industry includes limited-service restaurants. Your figures stay in this tab.
 Choose Test a lease by year. Enter monthly rent and an annual profit goal. See how many matched years meet your goal and which year sets the lowest rent limit. Choose a year to check the revenue range and source. Try its suggested rent to check all matched years. Look for the Canada notice if there is no benchmark for your region.
@@ -82,6 +83,8 @@ To update the dated comparison, download the Statistics Canada English CSVs for 
 ## Rent and profit
 
 [How much rent do Canadian businesses pay?](https://coolcode.ca/businessbench/rent-and-profit/) uses the same ISED edition as the profiles. Each profile carries the current region into the calculator. Industry, region and rent change can travel in an example link. No personal financial inputs are needed.
+
+The first industry in `config/rent-examples.json` sets the opening national example. The builder derives the initial result from that edition even without JavaScript, provided rent and profit are published with usable grades. The interactive calculator uses those same figures from `data/rent.json`, accepts changes from −100% through +200%, and honours the code, area and change in shared links. Check the dated example in this guide when changing the selection or edition.
 
 The scenario subtracts only the change in mean annual rent from published mean net profit, holding everything else fixed. Rent is already in expenses. The national comparison always models a 30% increase. This cannot estimate a particular lease, tenant-only rents or the number of businesses losing money. Missing inputs suppress the calculation. Grade E warnings follow either input.
 

@@ -5,6 +5,7 @@ import {rentScenario} from '../web/model.mjs';
 test('already expensed rent changes profit only by its increase', () => {
   const row = {rent:76700, profit:22200};
   assert.equal(rentScenario(row,0).result,22200);
+  assert.equal(rentScenario(row,20).result,6860);
   assert.equal(rentScenario(row,30).difference,23010);
   assert.equal(rentScenario(row,30).newRent,99710);
   assert.equal(rentScenario(row,30).result,-810);

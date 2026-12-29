@@ -38,55 +38,68 @@ def page(profiles, meta, examples):
     first = profiles[next(iter(examples))]
     ca = first['areas']['00']
     rent, profit = ca['mean'][5], ca['mean'][2]
-    example = ''
-    if None not in (rent,profit) and rent >= 0 and 'E' not in (ca['q'][2],ca['q'][5]):
-        after = profit - rent * .3
-        example = (f"<p><strong>{escape(first['name'])}</strong> · The {ca['n']:,} businesses in this group "
-                   f"averaged {dollars(rent)} in rent and {dollars(profit)} in net profit. "
-                   f"If rent rose 30% for a full year and everything else stayed fixed, "
-                   f"the average net result would be <strong>{dollars(after)} per business</strong>.</p>")
+    intro = ''
+    if None not in (rent, profit) and rent >= 0 and 'E' not in (ca['q'][2], ca['q'][5]):
+        result = profit - rent * .3
+        outcome = ('Break-even' if result == 0 else
+                   dollars(abs(result)) + (' annual loss' if result < 0 else ' annual profit'))
+        intro = f'''<div id="rent-intro">
+<p>National example · {escape(first['name'])} · Canada</p>
+<small>{year} average · CAD per business</small>
+<p>If rent rose 30%</p><strong>{outcome}</strong>
+<p>Average rent was {dollars(rent)} a year. The published net result was {dollars(profit)}. This example keeps sales and other costs fixed.</p></div>'''
     r = meta['resources']
     return f'''<div class="rent-page">
-<p class="eyebrow">Rent and profit · {year} · CAD per business</p>
-<h1>How does rent affect profit?</h1>
-<p class="lead">Adjust annual rent to see how profit changes if sales and other costs stay the same.</p>
-<p id="rent-loading" class="interactive" role="status">Loading the regional calculator…</p>
+<div class="rent-title"><h1>Rent and profit</h1>
+<a class="lease-jump" href="#rent-history" hidden>Test your lease ↓</a></div>
+{intro}
+<noscript>Enable JavaScript for shared selections or to change the industry, region or rent.</noscript>
+<p id="rent-loading" class="interactive" role="status">Loading industry and region choices…</p>
 <section id="rent-lab" hidden aria-label="Rent and profit calculator">
-<div class="rent-shortcuts">
-<div class="rent-picks" role="group" aria-label="Try an industry">{buttons}</div>
-<a class="lease-jump" href="#rent-history">Test your own lease ↓</a>
-</div>
 <div class="rent-panel">
-<div class="rent-controls">
+<div class="rent-result">
+<p id="rent-group"></p><small>{year} average · CAD per business</small>
+<p id="rent-warning" role="status"></p>
+<div id="rent-output">
+<div aria-live="polite" aria-atomic="true">
+<p id="rent-condition"></p>
+<h2 id="rent-head"></h2>
+</div>
+<div class="rent-adjust">
+<div class="rent-picks" role="group" aria-label="Try an annual rent change">
+<button data-rate="-20" aria-label="Decrease rent by 20%">−20%</button>
+<button data-rate="0" aria-label="Keep the original rent">0%</button>
+<button data-rate="10">+10%</button>
+<button data-rate="20">+20%</button>
+<button data-rate="30">+30%</button>
+<button data-rate="100" aria-label="Double the rent">+100%</button>
+</div>
+<label for="rent-rate">Annual rent change <strong id="rent-percent"></strong></label>
+<input type="range" id="rent-rate" min="-100" max="200" step="1" value="30">
+</div>
+<p class="rent-assumption">Sales and all other costs stay fixed.</p>
+<div id="rent-chart"></div>
+<p class="rent-axis">Annual net result · Losses extend left of zero.</p>
+<p id="rent-cost"></p>
+<p id="rent-limit"></p>
+<a id="rent-share">Link to this example</a></div>
+</div>
+<div class="rent-controls" id="rent-controls">
+<h2>Try another business</h2>
+<div class="rent-picks" role="group" aria-label="Try an industry">{buttons}</div>
 <div class="rent-fields"><label for="rent-find">Search {len(profiles):,} industries</label>
 <input id="rent-find" type="search" placeholder="Name or NAICS code" autocomplete="off" aria-controls="rent-industry">
 <p id="rent-matches" role="status"></p>
 <label for="rent-industry">Industry</label><select id="rent-industry"></select>
 <label for="rent-area">Region</label><select id="rent-area"></select>
 <p id="rent-scope" class="lease-scope" role="status" hidden></p></div>
-<div class="rent-adjust">
-<label for="rent-rate">Annual rent change <strong id="rent-percent"></strong></label>
-<input type="range" id="rent-rate" min="-100" max="200" step="1" value="30">
-<div class="rent-picks" role="group" aria-label="Rent changes">
-<button data-rate="-20">−20%</button><button data-rate="0">No change</button><button data-rate="10">+10%</button><button data-rate="30">+30%</button><button data-rate="100">Double</button>
-</div>
-<p id="rent-preview" aria-hidden="true"></p>
-</div></div>
-<div class="rent-result" aria-live="polite" aria-atomic="true">
-<p id="rent-group"></p><small>{year} · CAD per business</small>
-<p id="rent-warning"></p>
-<div id="rent-output">
-<h2 id="rent-head"></h2>
-<p id="rent-cost"></p>
-<div id="rent-chart"></div>
-<p class="rent-axis">Annual net result · Losses extend left of zero.</p>
-<p id="rent-limit"></p></div>
-<a id="rent-profile">See all financial figures</a> · <a id="rent-share">Link to this example</a>
+<a id="rent-preview" href="#rent-lab"></a>
+<p id="rent-coverage"></p>
+<a id="rent-profile">See all financial figures</a>
 </div></div></section>
 {historical()}
 <section class="rent-table"><h2>What if rent rose 30% across Canada?</h2>
 <p>This table always uses the national {year} averages and a 30% increase. Open an industry for the full report.</p>
-{example}
 <table><caption>Annual dollars per business, rounded</caption><thead><tr><th>Industry</th><th>Rent</th><th>Net profit</th><th>After rise</th></tr></thead><tbody>{links}</tbody></table></section>
 <section><h2>What counts as rent here?</h2>
 <p>We use the rent expense in the federal financial data. This is the published industry average. It cannot tell you the price of leasing a storefront or how much tenants alone pay. A business can have several locations.</p>
@@ -95,7 +108,7 @@ def page(profiles, meta, examples):
 <p>Reference year {year} · Files checked {escape(meta['checked_at'][:10])} UTC · Monthly source check</p>
 <p><a href="{escape(meta['source'])}">ISED Financial Performance Data</a> · <a href="{escape(r['expenses'])}">Official expenses CSV</a> · <a href="{escape(r['dictionary'])}">Data dictionary</a> · <a href="../data/benchmarks.csv">Business Bench CSV</a> · <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a></p>
 <p>The calculator runs in your browser. Example links include the industry, region and rent change.</p></section></div>
-<script type="module" src="../rent.mjs"></script>'''
+<script type="module" src="../rent.mjs?v=annual"></script>'''
 
 
 def historical(inline=False):
